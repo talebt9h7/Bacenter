@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, Check, GripVertical, LayoutGrid, List, ListOrdered,
 import { useLanguage } from '@/components/language-provider';
 import { productT } from '@/lib/i18n';
 import { stockLevel } from '@/lib/stock-level';
+import { matchesSearch } from '@/lib/search-text';
 
 type Row = { id: string; name: string; nameAr?: string; image: string; category: string; categoryId: string; price: number; published: boolean; stock: number; colors: { id: number; name: string; nameAr?: string; hex: string; stock: number; photos: number }[] };
 type Category = { id: string; name: string; nameAr?: string };
@@ -45,7 +46,7 @@ export function ProductTable({ rows, lowStockThreshold, categories }: { rows: Ro
   const visible = ordered.filter(row => {
     if (category !== 'all' && row.categoryId !== category) return false;
     if (sorting) return true;
-    const matches = !query || `${row.name} ${row.category} ${row.id} ${row.colors.map(color => color.name).join(' ')}`.toLowerCase().includes(query.toLowerCase());
+    const matches = matchesSearch(query, row.name, row.nameAr, row.id, row.category, catName(row.categoryId), ...row.colors.flatMap(color => [color.name, color.nameAr]));
     if (!matches) return false;
     if (filter === 'low') return row.colors.some(color => stockLevel(color.stock, lowStockThreshold) === 'low');
     if (filter === 'soldout') return row.colors.some(color => stockLevel(color.stock, lowStockThreshold) === 'out');

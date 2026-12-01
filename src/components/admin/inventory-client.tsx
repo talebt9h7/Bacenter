@@ -1,4 +1,5 @@
 'use client';
+import { normalizeSearch } from '@/lib/search-text';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
@@ -9,9 +10,6 @@ import { catalogT } from '@/lib/i18n';
 import { availableUnits, stockLevel } from '@/lib/stock-level';
 
 /** Arabic-friendly matching: ignores case, diacritics and tatweel, and treats أ/إ/آ as ا, ة as ه and ى as ي. */
-function normalizeSearch(text: string) {
-  return text.toLowerCase().normalize('NFKD').replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/\s+/g, ' ').trim();
-}
 export type InventoryRow = { variantId: number; productId: string; productName: string; searchText?: string; category: string; color: string; hex: string; stock: number; reserved?: number; photos: number; image: string; price: number; priceIqd: number; published: boolean; knownCostIqd: number; unknownCostUnits: number ; costedUnits?: number; lastCostIqd?: number | null; sold30?: number };
 export function InventoryTable({ rows: initialRows, lowStockThreshold, exchangeRate }: { rows: InventoryRow[]; lowStockThreshold: number; exchangeRate: number }) {
   const { language } = useLanguage();
