@@ -45,3 +45,62 @@ html body .admin-shell .wd-account-pick button{font-size:13px!important}
 .wd-trader-grid .wd-trader-actions>button{flex:1;border:0;background:#fbfcf8;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:10px 16px;color:#6b775f;font:inherit;font-size:10px}
 .wd-trader-grid .wd-trader-actions>button:hover{background:#f2f7e9}
 .wd-trader-grid .wd-trader-actions>.wd-trader-new{flex:0 0 auto;justify-content:center;border-inline-start:1px solid #edf1e5;color:#3e5544;font-weight:600}
+
+/* Debts (الديون) */
+.wd-tabs .wd-debt-count{background:#ef7342!important;color:#fff!important}
+.wsd{display:flex;flex-direction:column;gap:16px;min-width:0}
+.wsd-sum{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:12px}
+.wsd-sum>div{display:flex;flex-direction:column;gap:3px;padding:16px;border-radius:18px;background:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.95);box-shadow:0 8px 22px -18px rgba(0,0,0,.35);min-width:0}
+.wsd-sum span{font-size:12px;color:#8e8e93}
+.wsd-sum b{font-size:22px;font-weight:700;color:#1d1d1f;font-variant-numeric:tabular-nums}
+.wsd-sum b small{font-size:12px;font-weight:500;color:#8e8e93;margin-inline-start:4px}
+.wsd-sum p{margin:0;font-size:12px;color:#8e8e93;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wsd-sum .wsd-sum-main{background:linear-gradient(150deg,#ef7342,#f39a6f);border-color:transparent}
+.wsd-sum .wsd-sum-main span,.wsd-sum .wsd-sum-main p,.wsd-sum .wsd-sum-main b,.wsd-sum .wsd-sum-main b small{color:#fff}
+.wsd-sum .wsd-sum-main b{font-size:28px}
+.wsd-sum .warn b{color:#d92d20}
+.wsd-search{max-width:420px}
+.wsd-list{display:flex;flex-direction:column;gap:8px}
+.wsd-row{display:grid;grid-template-columns:minmax(150px,1.5fr) repeat(4,minmax(78px,1fr)) auto;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.7);border:1px solid rgba(0,0,0,.05)}
+.wsd-who{display:flex;align-items:center;gap:10px;border:0;background:none;padding:0;font:inherit;text-align:start;cursor:pointer;min-width:0}
+.wsd-who>span:last-child{display:flex;flex-direction:column;min-width:0}
+.wsd-who b{font-size:14px;color:#1d1d1f;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wsd-who small{font-size:12px;color:#8e8e93;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wsd-cell{display:flex;flex-direction:column;gap:1px;min-width:0}
+.wsd-cell span{font-size:11px;color:#8e8e93}
+.wsd-cell b{font-size:14px;color:#1d1d1f;font-variant-numeric:tabular-nums}
+.wsd-cell small{font-size:11px;color:#8e8e93;line-height:1.35;overflow-wrap:anywhere}
+.wsd-age.late b{color:#d92d20}
+.wsd-owed b{font-size:17px;color:#c4501f}
+.wsd-actions{display:flex;gap:6px;align-items:center}
+@media (max-width:1440px){
+  .wsd-row{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:10px}.wsd-who,.wsd-actions{grid-column:1/-1}.wsd-actions{justify-content:flex-start}
+}
+@media (max-width:900px){
+  .wsd-sum{grid-template-columns:1fr 1fr}.wsd-sum .wsd-sum-main{grid-column:1/-1}
+  .wsd-row{grid-template-columns:1fr 1fr;row-gap:10px}
+  .wsd-who{grid-column:1/-1}.wsd-actions{grid-column:1/-1}.wsd-actions .wd-btn{flex:1;justify-content:center}
+}
+.wsd-st-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+.wsd-st-head h3{margin:0;font-size:18px}
+.wsd-st-head p{margin:4px 0 0;font-size:13px;color:#6e6e73;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.wsd-st-head small{font-size:12px;color:#8e8e93;white-space:nowrap}
+.wsd-st-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.wsd-st-sum>div{padding:12px;border-radius:14px;background:#f7f7f8;display:flex;flex-direction:column;gap:2px;min-width:0}
+.wsd-st-sum span{font-size:12px;color:#8e8e93}
+.wsd-st-sum b{font-size:16px;font-variant-numeric:tabular-nums}
+.wsd-st-sum .owed{background:rgba(239,115,66,.1)}.wsd-st-sum .owed b{color:#c4501f}
+.wsd-st-sum .clear{background:rgba(52,199,89,.1)}.wsd-st-sum .clear b{color:#1f8a3e}
+.wsd-ledger td small{display:block;font-size:11.5px;color:#8e8e93}
+.wsd-ledger td{font-variant-numeric:tabular-nums}
+.wsd-ledger tr.wsd-pay td:nth-child(4){color:#1f8a3e;font-weight:600}
+.wsd-ledger tfoot td{font-weight:700;background:#fff4ee}
+.wsd-pay-box{margin-top:14px;padding:14px;border-radius:16px;background:#fff8f4;border:1px solid rgba(239,115,66,.2);display:flex;flex-direction:column;gap:10px}
+.wsd-pay-box h4{margin:0;display:flex;align-items:center;gap:6px;font-size:15px}
+@media (max-width:600px){.wsd-st-sum{grid-template-columns:1fr}.wsd-st-head{flex-direction:column}}
+@media print{
+  body *{visibility:hidden!important}
+  .wsd-statement,.wsd-statement *{visibility:visible!important}
+  .wsd-statement{position:absolute;inset:0 0 auto 0;padding:24px;background:#fff}
+  .wsd-statement .wd-table-scroll{overflow:visible!important;max-height:none!important}
+}
