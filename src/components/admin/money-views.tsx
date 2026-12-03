@@ -4,19 +4,27 @@ import { RangeFilter } from './range-filter';
 import Link from 'next/link';
 import { AccountsTabs } from './accounts-views';
 import { useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useGlassMotion } from './dash-glass';
-import { ArrowRight, CalendarDays, CircleDollarSign, Coins, LoaderCircle, Percent, Plus, Receipt, ShoppingBag, Tag, Trash2, TrendingUp, Truck, Wallet, Boxes } from 'lucide-react';
+import { ArrowRight, CircleDollarSign, Coins, LoaderCircle, Percent, Plus, Receipt, ShoppingBag, Tag, Trash2, TrendingUp, Truck, Wallet, Boxes } from 'lucide-react';
 import { useLanguage } from '@/components/language-provider';
 import type { ReportsData } from '@/lib/reports-data';
-import { Bars, Bridge, Card, Donut, Kpi, Legend, PageHero, TrendChart, compact, fmt, iqd, pct, type Lang } from './dash-ui';
+import { Bars, Bridge, Card, Donut, Kpi, Legend, TrendChart, compact, fmt, iqd, pct, type Lang } from './dash-ui';
 
 const SOURCE_AR: Record<string, string> = { website: 'الموقع', instagram: 'إنستغرام', whatsapp: 'واتساب', facebook: 'فيسبوك', phone: 'هاتف', store: 'المتجر', other: 'أخرى', tiktok: 'تيك توك' };
 const EXPENSE: Record<string, [string, string]> = { marketing: ['Marketing', 'تسويق'], advertising: ['Advertising', 'إعلانات'], packaging: ['Packaging', 'تغليف'], salary: ['Salaries', 'رواتب'], rent: ['Rent', 'إيجار'], software: ['Software', 'برامج'], delivery: ['Delivery', 'توصيل'], photography: ['Photography', 'تصوير'], operations: ['Operations', 'تشغيل'], other: ['Other', 'أخرى'] };
 const PAYMENT: Record<string, [string, string]> = { cash: ['Cash', 'نقد'], bank: ['Bank', 'بنك'], card: ['Card', 'بطاقة'], transfer: ['Transfer', 'حوالة'], other: ['Other', 'أخرى'] };
 const cap = (s: string) => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 function useLang() { const { language } = useLanguage(); const lang: Lang = language === 'ar' ? 'ar' : 'en'; return { lang, tt: (en: string, ar: string) => lang === 'ar' ? ar : en }; }
-const range = (data: ReportsData, lang: Lang) => { const f = (iso: string) => new Date(iso).toLocaleDateString(lang === 'ar' ? 'ar-IQ' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Baghdad' }); return `${f(data.from)} – ${f(data.to)}`; };
+
+/** Same compact header as Reports: date + title on one side, the date filter and page links on the other. */
+function MoneyHeader({ data, title, base, today, children }: { data: ReportsData; title: string; base: string; today: string; children?: ReactNode }) {
+  const single = data.fromDay === data.toDay;
+  return <div className="gl-top money-top">
+    <div className="gl-hello"><span className="gl-date"><i className="gl-live" /><bdi dir="ltr">{single ? data.fromDay : `${data.fromDay} – ${data.toDay}`}</bdi></span><h1>{title}</h1></div>
+    <div className="gl-top-actions"><RangeFilter base={base} today={today} fromDay={data.fromDay} toDay={data.toDay} />{children}</div>
+  </div>;
+}
 
 export function RevenueView({ data, finance, today }: { data: ReportsData; finance: boolean; today: string }) {
   const root = useRef<HTMLElement>(null);
@@ -26,8 +34,7 @@ export function RevenueView({ data, finance, today }: { data: ReportsData; finan
   const labels = data.series.map(s => s.key);
   return <main ref={root} className="admin-page gl-page dash">
     <AccountsTabs />
-    <PageHero eyebrow={<><CalendarDays size={13} /> {range(data, lang)}</>} title={tt('Revenue', 'الإيرادات')} description={tt('Product sales recognised on delivery. Delivery fees and cash handling are collected for couriers and kept apart from revenue.', 'مبيعات المنتجات المُحتسبة عند التسليم. أجور التوصيل ورسوم التحصيل تبقى منفصلة عن الإيراد.')}
-      actions={<><RangeFilter base="/admin/revenue" today={today} fromDay={data.fromDay} toDay={data.toDay} /><div className="dash-quick">{finance && <Link href={`/admin/profit?from=${data.fromDay}&to=${data.toDay}`} className="dash-btn">{tt('Profit', 'الأرباح')} <ArrowRight size={14} /></Link>}<Link href={`/admin/reports?period=${data.period}&section=sales`} className="dash-btn primary">{tt('Sales report', 'تقرير المبيعات')}</Link></div></>} />
+    <MoneyHeader data={data} title={tt('Revenue', 'الإيرادات')} base="/admin/revenue" today={today}>{finance && <Link href={`/admin/profit?from=${data.fromDay}&to=${data.toDay}`} className="gl-btn">{tt('Profit', 'الأرباح')} <ArrowRight size={14} /></Link>}<Link href={`/admin/reports?from=${data.fromDay}&to=${data.toDay}&section=sales`} className="gl-btn primary">{tt('Sales report', 'تقرير المبيعات')}</Link></MoneyHeader>
     <section className="dash-kpis">
       <Kpi lang={lang} icon={<CircleDollarSign size={17} />} tone="accent" label={tt('Product revenue', 'إيراد المنتجات')} value={m.revenue} format={iqd} current={m.revenue} previous={p.revenue} spark={data.series.map(s => s.revenue)} />
       <Kpi lang={lang} delay={50} icon={<ShoppingBag size={17} />} tone="blue" label={tt('Gross sales', 'إجمالي المبيعات')} value={m.grossSales} format={iqd} current={m.grossSales} previous={p.grossSales} note={tt('Before discounts', 'قبل الخصومات')} />
@@ -58,8 +65,7 @@ export function ProfitView({ data, expenses, today }: { data: ReportsData; today
   const labels = data.series.map(s => s.key);
   return <main ref={root} className="admin-page gl-page dash">
     <AccountsTabs />
-    <PageHero eyebrow={<><CalendarDays size={13} /> {range(data, lang)}</>} title={tt('Profit', 'الأرباح')} description={tt('Gross profit uses the FIFO purchase cost saved on each sold unit; net profit subtracts operating expenses. Units with no purchase cost are reported apart instead of being given an invented cost.', 'إجمالي الربح يعتمد على تكلفة الشراء (أول داخل أول خارج) المحفوظة على كل قطعة مباعة، والصافي بعد طرح المصاريف. القطع بدون تكلفة تُعرض لحالها وما تنحسب بتكلفة وهمية.')}
-      actions={<><RangeFilter base="/admin/profit" today={today} fromDay={data.fromDay} toDay={data.toDay} /><div className="dash-quick"><Link href={`/admin/finance?from=${data.fromDay}&to=${data.toDay}`} className="dash-btn">{tt('Expenses', 'المصاريف')} <ArrowRight size={14} /></Link><Link href={`/admin/reports?period=${data.period}&section=profit`} className="dash-btn primary">{tt('Profit report', 'تقرير الأرباح')}</Link></div></>} />
+    <MoneyHeader data={data} title={tt('Profit', 'الأرباح')} base="/admin/profit" today={today}><Link href={`/admin/finance?from=${data.fromDay}&to=${data.toDay}`} className="gl-btn">{tt('Expenses', 'المصاريف')} <ArrowRight size={14} /></Link><Link href={`/admin/reports?from=${data.fromDay}&to=${data.toDay}&section=profit`} className="gl-btn primary">{tt('Profit report', 'تقرير الأرباح')}</Link></MoneyHeader>
     <section className="dash-kpis">
       <Kpi lang={lang} icon={<Wallet size={17} />} tone="success" label={tt('Gross profit', 'إجمالي الربح')} value={m.profit} format={iqd} current={m.profit} previous={p.profit} spark={data.series.map(s => s.profit)} />
       <Kpi lang={lang} delay={50} icon={<Percent size={17} />} tone="gold" label={tt('Gross margin', 'الهامش الإجمالي')} value={m.margin * 100} format={n => `${n.toFixed(1)}%`} current={m.margin} previous={p.margin} />
@@ -102,8 +108,7 @@ export function FinanceView({ data, rows, purchases, canManage, today }: { data:
   }
   return <main ref={root} className="admin-page gl-page dash">
     <AccountsTabs />
-    <PageHero eyebrow={<><CalendarDays size={13} /> {range(data, lang)}</>} title={tt('Finance', 'المالية')} description={tt('Expenses, purchases and stock value next to sales and profit. Purchases are cash put into stock; they become cost only when the units are sold.', 'المصاريف والمشتريات وقيمة المخزون جنب المبيعات والأرباح. المشتريات فلوس داخلة بالمخزون، وتصير تكلفة بس من تنباع القطع.')}
-      actions={<><RangeFilter base="/admin/finance" today={today} fromDay={data.fromDay} toDay={data.toDay} /><div className="dash-quick">{canManage && <a href="#add-expense" className="dash-btn primary"><Plus size={15} /> {tt('Add expense', 'إضافة مصروف')}</a>}<Link href={`/admin/reports?period=${data.period}&section=profit`} className="dash-btn">{tt('Reports', 'التقارير')} <ArrowRight size={14} /></Link></div></>} />
+    <MoneyHeader data={data} title={tt('Expenses', 'المصاريف')} base="/admin/finance" today={today}>{canManage && <a href="#add-expense" className="gl-btn primary"><Plus size={15} /> {tt('Add expense', 'إضافة مصروف')}</a>}<Link href={`/admin/reports?from=${data.fromDay}&to=${data.toDay}&section=profit`} className="gl-btn">{tt('Reports', 'التقارير')} <ArrowRight size={14} /></Link></MoneyHeader>
     <section className="dash-kpis">
       <Kpi lang={lang} icon={<CircleDollarSign size={17} />} tone="accent" label={tt('Product revenue', 'إيراد المنتجات')} value={m.revenue} format={iqd} current={m.revenue} previous={data.moneyPrevious.revenue} />
       <Kpi lang={lang} delay={50} icon={<Wallet size={17} />} tone="success" label={tt('Gross profit', 'إجمالي الربح')} value={m.profit} format={iqd} current={m.profit} previous={data.moneyPrevious.profit} />

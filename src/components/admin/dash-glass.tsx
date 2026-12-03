@@ -74,6 +74,7 @@ export function PeriodSwitch({ items, active, today, fromDay, toDay, custom, lan
     const on = box?.querySelector<HTMLElement>(`[data-key="${custom ? '__custom' : active}"]`);
     if (!box || !indicator || !on) return;
     const x = on.offsetLeft, width = on.offsetWidth;
+    if (box.scrollWidth > box.clientWidth) box.scrollLeft += on.getBoundingClientRect().left - box.getBoundingClientRect().left - (box.clientWidth - on.offsetWidth) / 2;
     if (first.current || reduced()) { gsap.set(indicator, { x, width, opacity: 1 }); first.current = false; }
     else gsap.to(indicator, { x, width, duration: 0.45, ease: 'power3.out' });
   }, [active, custom]);

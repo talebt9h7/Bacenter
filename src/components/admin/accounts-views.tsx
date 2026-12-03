@@ -287,12 +287,14 @@ export function LedgerView({ entries, couriers, account, from, to, opening, canM
   async function removeMovement(id: number) { if (!window.confirm('حذف هذه الحركة اليدوية؟')) return; try { await api(`/api/admin/accounts/movements/${id}`, { method: 'DELETE' }); router.refresh(); } catch (e) { fail(e); } }
   return <main ref={root} className="admin-page gl-page">
     <AccountsTabs />
-    <div className="acc-head"><div><h1>كل الحركات</h1><p>كل دينار دخل أو طلع من أي حساب، ومن وين جاء.</p></div></div>
-    {flash}
-    <div className="acc-filters">
-      <label>الحساب<select value={account} onChange={e => go({ account: e.target.value })}><option value="">كل الحسابات</option>{accountOptions(couriers)}</select></label>
-      <RangeFilter base="/admin/accounts/ledger" today={today} fromDay={from} toDay={to} keep={account ? `account=${encodeURIComponent(account)}` : ''} />
+    <div className="gl-top money-top">
+      <div className="gl-hello"><span className="gl-date"><i className="gl-live" /><bdi dir="ltr">{from === to ? from : `${from} – ${to}`}</bdi></span><h1>كل الحركات</h1></div>
+      <div className="gl-top-actions">
+        <RangeFilter base="/admin/accounts/ledger" today={today} fromDay={from} toDay={to} keep={account ? `account=${encodeURIComponent(account)}` : ''} />
+        <label className="gl-select"><select value={account} onChange={e => go({ account: e.target.value })} aria-label="الحساب"><option value="">كل الحسابات</option>{accountOptions(couriers)}</select></label>
+      </div>
     </div>
+    {flash}
     <div className="acc-sum">{opening !== null && <div><span>رصيد أول الفترة</span><strong>{n(opening)}</strong></div>}<div><span>داخل</span><strong className="acc-in">{totalIn ? `+${n(totalIn)}` : "0"}</strong></div><div><span>طالع</span><strong className="acc-out">{totalOut ? `−${n(totalOut)}` : "0"}</strong></div>{opening !== null && <div><span>رصيد آخر الفترة</span><strong>{n(opening + totalIn - totalOut)}</strong></div>}</div>
     <section className="acc-card">{!entries.length ? <p className="acc-muted">ماكو حركات بهذه الفترة.</p> : <div className="acc-wrap"><table className="acc-table"><thead><tr><th>التاريخ</th><th>الحساب</th><th>التفاصيل</th><th className="num">داخل</th><th className="num">طالع</th><th /></tr></thead><tbody>
       {entries.map((e, i) => <tr key={i}><td>{d(e.at)}</td><td>{label(e.account)}</td><td>{e.orderId ? <Link className="admin-link" href={`/admin/orders/${e.orderId}`}>{e.label}</Link> : e.settlementId ? <Link className="admin-link" href={`/admin/accounts/couriers/${e.settlementId}`}>{e.label}</Link> : e.label}</td><td className="num acc-in">{e.amount > 0 ? n(e.amount) : ''}</td><td className="num acc-out">{e.amount < 0 ? n(-e.amount) : ''}</td><td>{canManage && e.movementId && <button className="admin-btn admin-btn-danger-ghost admin-btn-sm admin-icon-only" aria-label="حذف الحركة" onClick={() => void removeMovement(e.movementId!)}><Trash2 size={13} /></button>}</td></tr>)}
