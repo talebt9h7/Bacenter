@@ -61,11 +61,11 @@ export function GlassCard({ children, className = '', title, aside, id }: { chil
 }
 
 /** Period switch: one row of pills with a sliding highlight, plus a small calendar for any day or span. */
-export function PeriodSwitch({ items, active, today, fromDay, toDay, custom, lang, onPending, base = '/admin', children }: { items: { key: string; label: string; href: string }[]; active: string; today: string; fromDay: string; toDay: string; custom: boolean; lang: Lang; onPending: (pending: boolean) => void; base?: string; children?: ReactNode }) {
+export function PeriodSwitch({ items, active, today, fromDay, toDay, custom, lang, onPending, base = '/admin', extra = '', children }: { items: { key: string; label: string; href: string }[]; active: string; today: string; fromDay: string; toDay: string; custom: boolean; lang: Lang; onPending: (pending: boolean) => void; base?: string; extra?: string; children?: ReactNode }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [open, setOpen] = useState(false);
-  const [from, setFrom] = useState(fromDay), [to, setTo] = useState(toDay);
+  const [from, setFrom] = useState(fromDay || today), [to, setTo] = useState(toDay || today);
   const wrap = useRef<HTMLDivElement>(null), pill = useRef<HTMLSpanElement>(null), first = useRef(true);
   const tt = (en: string, ar: string) => lang === 'ar' ? ar : en;
   useEffect(() => { onPending(pending); }, [pending, onPending]);
@@ -78,7 +78,7 @@ export function PeriodSwitch({ items, active, today, fromDay, toDay, custom, lan
     else gsap.to(indicator, { x, width, duration: 0.45, ease: 'power3.out' });
   }, [active, custom]);
   const go = (href: string) => start(() => router.push(href, { scroll: false }));
-  const shortDay = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString(lang === 'ar' ? 'ar-IQ' : 'en-GB', { day: 'numeric', month: 'short' });
+  const shortDay = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString(lang === 'ar' ? 'ar-IQ-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'short' });
   return <div className="gl-period">
     <div className="gl-seg" ref={wrap} role="tablist" aria-label={tt('Period', 'الفترة')}>
       <span className="gl-seg-pill" ref={pill} aria-hidden="true" />
@@ -93,7 +93,7 @@ export function PeriodSwitch({ items, active, today, fromDay, toDay, custom, lan
       {children}
       <div className="gl-pop-actions">
         <button type="button" className="gl-chip" onClick={() => setTo(from)}>{tt('Single day', 'يوم واحد')}</button>
-        <button type="button" className="gl-btn primary" disabled={!from} onClick={() => { setOpen(false); go(`${base}?from=${from}&to=${to || from}`); }}>{tt('Show', 'عرض')}</button>
+        <button type="button" className="gl-btn primary" disabled={!from} onClick={() => { setOpen(false); go(`${base}?from=${from}&to=${to || from}${extra}`); }}>{tt('Show', 'عرض')}</button>
       </div>
     </div>}
   </div>;
@@ -129,7 +129,7 @@ export function HeroChart({ labels, tabs, lang, emptyText }: { labels: string[];
   };
   const has = s.values.some(v => v);
   const fx = x(focus), fy = y(s.values[focus] ?? 0);
-  const label = (key: string) => key.length > 7 ? new Date(`${key}T12:00:00Z`).toLocaleDateString(lang === 'ar' ? 'ar-IQ' : 'en-GB', { day: 'numeric', month: 'short' }) : new Date(`${key}-15T12:00:00Z`).toLocaleDateString(lang === 'ar' ? 'ar-IQ' : 'en-GB', { month: 'short', year: '2-digit' });
+  const label = (key: string) => key.length > 7 ? new Date(`${key}T12:00:00Z`).toLocaleDateString(lang === 'ar' ? 'ar-IQ-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'short' }) : new Date(`${key}-15T12:00:00Z`).toLocaleDateString(lang === 'ar' ? 'ar-IQ' : 'en-GB', { month: 'short', year: '2-digit' });
   return <div className="gl-hero-chart">
     {tabs.length > 1 && <div className="gl-tabs" role="tablist">{tabs.map((t, i) => <button key={t.key} type="button" role="tab" aria-selected={i === tab} className={i === tab ? 'on' : ''} onClick={() => setTab(i)}>{t.label}</button>)}</div>}
     {!has ? <p className="gl-empty">{emptyText}</p> : <div className="gl-plot" dir="ltr" onPointerMove={move} onPointerLeave={() => setHover(null)}>

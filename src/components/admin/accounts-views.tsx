@@ -1,4 +1,5 @@
 'use client';
+import { RangeFilter } from './range-filter';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useMemo, useRef, useState } from 'react';
@@ -274,7 +275,7 @@ export function SettlementView({ data }: { data: { settlement: { id: number; exp
 }
 
 // ---------------- Ledger ----------------
-export function LedgerView({ entries, couriers, account, from, to, opening, canManage }: { entries: Entry[]; couriers: CourierDTO[]; account: string; from: string; to: string; opening: number | null; canManage: boolean }) {
+export function LedgerView({ entries, couriers, account, from, to, opening, canManage , today }: { today: string; entries: Entry[]; couriers: CourierDTO[]; account: string; from: string; to: string; opening: number | null; canManage: boolean }) {
   const root = useRef<HTMLElement>(null);
   useGlassMotion(root, `${account}-${from}-${to}`);
   const router = useRouter();
@@ -290,8 +291,7 @@ export function LedgerView({ entries, couriers, account, from, to, opening, canM
     {flash}
     <div className="acc-filters">
       <label>الحساب<select value={account} onChange={e => go({ account: e.target.value })}><option value="">كل الحسابات</option>{accountOptions(couriers)}</select></label>
-      <label>من<input type="date" value={from} onChange={e => go({ from: e.target.value })} /></label>
-      <label>إلى<input type="date" value={to} onChange={e => go({ to: e.target.value })} /></label>
+      <RangeFilter base="/admin/accounts/ledger" today={today} fromDay={from} toDay={to} keep={account ? `account=${encodeURIComponent(account)}` : ''} />
     </div>
     <div className="acc-sum">{opening !== null && <div><span>رصيد أول الفترة</span><strong>{n(opening)}</strong></div>}<div><span>داخل</span><strong className="acc-in">{totalIn ? `+${n(totalIn)}` : "0"}</strong></div><div><span>طالع</span><strong className="acc-out">{totalOut ? `−${n(totalOut)}` : "0"}</strong></div>{opening !== null && <div><span>رصيد آخر الفترة</span><strong>{n(opening + totalIn - totalOut)}</strong></div>}</div>
     <section className="acc-card">{!entries.length ? <p className="acc-muted">ماكو حركات بهذه الفترة.</p> : <div className="acc-wrap"><table className="acc-table"><thead><tr><th>التاريخ</th><th>الحساب</th><th>التفاصيل</th><th className="num">داخل</th><th className="num">طالع</th><th /></tr></thead><tbody>
