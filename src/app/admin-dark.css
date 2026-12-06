@@ -126,3 +126,22 @@ html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .admin-photo-gri
 html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .admin-topbar{background:rgba(18,18,20,.85)!important;border-color:rgba(255,255,255,.06)!important}
 html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .admin-topbar :is(button,a){color:#ececf0!important}
 }
+@media screen{
+/* --- fifth pass: hover/tap states, step dots, icon tiles, info badges (reported from phone) --- */
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(tr,tr td,.cat-row,.inv-product,.inv-product td,.dash-orders a,.dash-people a,.dash-people li,.dash-pipeline a,.ob-bulk-btn,.ob-status-menu button,.admin-step-button,.promo-actions button,.admin-btn-ghost,.admin-photo-tools button,.admin-inline-stepper>button,.wr-button,.hmedia-btn,.admin-dropzone,.dash-periods a,.dash-periods button,.admin-segmented button,.admin-filter-bar .admin-btn,.ob-bulk-clear):is(:hover,:active,:focus-visible){background:rgba(255,255,255,.06)!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(tr,tr td,.dash-orders a,.dash-people a,.dash-people li):is(:hover,:active) *{color:inherit}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .admin-sidebar nav a:hover{background:rgba(255,255,255,.06)!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .admin-steps li i{background:rgba(255,255,255,.1)!important;color:#c9c9cf!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.admin-steps li.done i,.admin-steps li.current i){background:#ef7342!important;color:#fff!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .admin-steps li{background:#1f1f23!important;border-color:rgba(255,255,255,.07)!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.dash-card-head h2>svg,.nq-stat-label svg,.admin-card-head>svg,h2>svg.lucide){background:rgba(239,115,66,.14)!important;border-color:rgba(239,115,66,.22)!important;color:#f3955f!important;box-shadow:none!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .admin-badge:not(.success):not(.warning):not(.danger):not(.muted){background:rgba(239,115,66,.15)!important;color:#f59a6a!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .admin-badge.warning{background:rgba(255,179,64,.15)!important;color:#ffc46b!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.dash-chip.success){background:rgba(52,199,89,.16)!important;color:#5fd98a!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.dash-chip.warning){background:rgba(255,179,64,.15)!important;color:#ffc46b!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.int-steps i){background:rgba(239,115,66,.16)!important;color:#f59a6a!important}
+}
+@media screen{
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell tr:is(:hover,:active) :is(td,th){background:rgba(255,255,255,.05)!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.acc-tabs a,.acc-chips a,.inv-cost-btn):not(.is-on):not(.on):not(.active):is(:hover,:active){background:rgba(255,255,255,.07)!important;color:#fff!important}
+}
