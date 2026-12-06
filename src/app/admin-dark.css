@@ -1,0 +1,128 @@
+/*
+ * Admin dark theme. Active when <html data-admin-theme="dark"> (set by theme-toggle.tsx).
+ * Screen only: printed receipts, price lists and statements stay light.
+ */
+html body .admin-shell .admin-sidebar-bottom .admin-theme-switch{display:grid!important;grid-template-columns:repeat(3,1fr);gap:2px;padding:2px!important;margin:6px 0 4px;border-radius:9px!important;background:rgba(118,118,128,.12)!important;border:0!important}
+html body .admin-shell .admin-sidebar-bottom .admin-theme-switch button{display:inline-flex!important;align-items:center;justify-content:center;gap:5px;min-height:28px!important;padding:0 4px!important;border-radius:7px!important;font-size:12px!important;color:#6e6e73!important;background:transparent!important;width:auto!important}
+html body .admin-shell .admin-sidebar-bottom .admin-theme-switch button.active{background:#fff!important;color:#1d1d1f!important;font-weight:600!important;box-shadow:0 1px 3px rgba(0,0,0,.12)!important}
+.admin-theme-btn .when-dark{display:none}
+html[data-admin-theme=dark] .admin-theme-btn .when-dark{display:block}
+html[data-admin-theme=dark] .admin-theme-btn .when-light{display:none}
+@media screen{
+html[data-admin-theme=dark] body{background:#0f0f11}
+html[data-admin-theme=dark] body .admin-shell .admin-sidebar-bottom .admin-theme-switch{background:rgba(255,255,255,.06)!important}
+html[data-admin-theme=dark] body .admin-shell .admin-sidebar-bottom .admin-theme-switch button{color:#9a9aa2!important}
+html[data-admin-theme=dark] body .admin-shell .admin-sidebar-bottom .admin-theme-switch button.active{background:#2c2c31!important;color:#fff!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell, html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell *{--gl-ink:#f2f2f4;--gl-muted:#9a9aa2;--gl-faint:#6b6b73;--gl-card:rgba(34,34,38,.72);--gl-well:rgba(255,255,255,.04);--gl-edge:rgba(255,255,255,.07);--gl-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 1px 2px rgba(0,0,0,.4),0 18px 40px -18px rgba(0,0,0,.7);--gl-or-tint:rgba(239,115,66,.16);--a-bg:#0f0f11;--a-card:#1c1c1f;--a-line:rgba(255,255,255,.08);--a-ink:#f2f2f4;--a-muted:#9a9aa2;--a-accent-soft:rgba(239,115,66,.16)}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell{background:#0f0f11!important;color:#f2f2f4!important;color-scheme:dark}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .admin-main{background:radial-gradient(1100px 560px at 85% -10%,rgba(239,115,66,.14) 0%,transparent 60%),radial-gradient(900px 500px at 0% 40%,rgba(255,255,255,.03) 0%,transparent 60%),#0f0f11!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(h1,h2,h3,h4,strong,b,td,th,label,p,span,a,button,small,dt,dd,li){border-color:rgba(255,255,255,.08)}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(h1,h2,h3,h4,strong,.dash-kpi-value,.gl-hello h1){color:#f4f4f6!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.dash-kpi-label,.dash-kpi-note,.gl-date,small){color:#9a9aa2}
+/* sidebar */
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.admin-sidebar,aside.admin-sidebar){background:rgba(22,22,25,.86)!important;border-color:rgba(255,255,255,.06)!important;backdrop-filter:blur(24px)}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .admin-sidebar :is(a,button,span){color:#c9c9cf!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .admin-sidebar a.active,html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .admin-sidebar a.active *{color:#fff!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .nav-glider{background:rgba(255,255,255,.08)!important;box-shadow:none!important;border-color:rgba(255,255,255,.08)!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .admin-sidebar :is(.sidebar-bottom,[class*=bottom]){background:rgba(22,22,25,.92)!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .admin-sidebar :is(input,.admin-cmdk,[class*=search]){background:rgba(255,255,255,.05)!important;color:#ddd!important;border-color:rgba(255,255,255,.08)!important}
+/* cards */
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.gl-card,.dash-card,.dash-kpi,.acc-card,.acc-kpi,.dash-pnl,.nq-card,.admin-card,.admin-stat,.ob-card){background:var(--gl-card)!important;border-color:rgba(255,255,255,.07)!important;box-shadow:var(--gl-shadow)!important;color:#f2f2f4}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.dash-kpi-icon,.gl-ico,.nq-tile){background:rgba(239,115,66,.14)!important;border-color:rgba(239,115,66,.2)!important;color:#f3955f!important;box-shadow:none!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.gl-seg,.dash-periods,.acc-tabs,.acc-seg,.admin-segmented){background:rgba(255,255,255,.05)!important;border-color:rgba(255,255,255,.06)!important;box-shadow:inset 0 1px 2px rgba(0,0,0,.4)!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.gl-seg button,.acc-tabs a,.dash-periods a){color:#9a9aa2!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.gl-seg-pill,.gl-seg button.on,.acc-tabs a.is-on,.dash-periods a.active){background:#2c2c31!important;color:#fff!important;box-shadow:0 1px 2px rgba(0,0,0,.5),0 8px 18px -10px rgba(0,0,0,.8)!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .gl-seg button.on{background:transparent!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.gl-btn,.dash-btn,.admin-btn,.admin-btn-ghost,.gl-link,.dash-link,.gl-chip){background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.08)!important;color:#eee!important;box-shadow:none!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.gl-btn.primary,.dash-btn.primary,.admin-btn-primary){background:#ef7342!important;color:#fff!important;box-shadow:0 10px 24px -10px rgba(239,115,66,.7)!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.dash-delta){background:rgba(255,255,255,.07)!important;color:#b5b5bb!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .dash-delta.up{background:rgba(239,115,66,.18)!important;color:#f59a6a!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(input,select,textarea){background:rgba(255,255,255,.05)!important;color:#f2f2f4!important;border-color:rgba(255,255,255,.1)!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(table th){color:#8d8d95!important;border-color:rgba(255,255,255,.07)!important;background:transparent!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(table td){color:#e6e6ea;border-color:rgba(255,255,255,.06)!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell svg text{fill:#8d8d95}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .recharts-cartesian-grid line,html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell svg line[stroke="#eee"]{stroke:rgba(255,255,255,.06)!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.gl-tip,.recharts-tooltip-wrapper > div){background:#26262b!important;color:#fff!important;border-color:rgba(255,255,255,.1)!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.gl-chip,.dash-chip,.gl-attn a,.gl-alert){background:rgba(255,255,255,.06)!important;color:#ddd!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.gl-pop){background:#1f1f23!important;border-color:rgba(255,255,255,.08)!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.gl-hatch,.dash-bar-track){background-color:rgba(255,255,255,.05)!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.gl-tile-val,.gl-tile-val *,.gl-big,.gl-big *,.gl-num,.gl-pipe-val,.gl-bd-value,.dash-kpi-value *){color:#f4f4f6!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .gl-tabs{background:rgba(255,255,255,.05)!important;border-color:rgba(255,255,255,.08)!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .gl-tabs :is(button,a){color:#9a9aa2!important;background:transparent!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .gl-tabs :is(button.on,a.on,[aria-selected=true]){background:#2c2c31!important;color:#fff!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.gl-ic){background:rgba(239,115,66,.14)!important;color:#f3955f!important;border-color:rgba(239,115,66,.2)!important;box-shadow:none!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .admin-brand img{filter:invert(1) brightness(1.6)}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .admin-brand span{background:rgba(255,255,255,.08)!important;color:#ddd!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .admin-language-switcher{background:rgba(255,255,255,.05)!important;border-color:rgba(255,255,255,.08)!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .admin-language-switcher :is(button,a){color:#9a9aa2!important;background:transparent!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .admin-language-switcher :is(.active,[aria-pressed=true],[aria-current]){background:#2c2c31!important;color:#fff!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .gl-breakdown{background:rgba(255,255,255,.03)!important;border-color:rgba(255,255,255,.06)!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .gl-pipe-track,html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .gl-bd-track{background:rgba(255,255,255,.06)!important}
+
+}
+@media screen{
+/* --- second pass: components found by the contrast audit --- */
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(input,select,textarea,kbd,code,.admin-search,.wd-search,.admin-prefixed,.admin-stepper,.admin-url-add,.or-ads-input,.admin-filter-select,.ap-select){background:#1a1a1d!important;color:#f2f2f4!important;border-color:rgba(255,255,255,.1)!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(input,textarea)::placeholder{color:#6f6f77!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.admin-prefixed input,.or-ads-input input,.admin-search input,.wd-search input){background:transparent!important;border:0!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.admin-segmented,.pr-tabs,.wd-tabs,.cat-tabs){background:rgba(255,255,255,.05)!important;border-color:rgba(255,255,255,.07)!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.admin-segmented button,.pr-tabs button,.wd-tabs button){color:#9a9aa2!important;background:transparent!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.admin-segmented button.active,.pr-tabs button.on,.wd-tabs button.is-active,button.on,button.active,button.is-on,button.is-active){background:#2c2c31!important;color:#fff!important;box-shadow:none!important}
+/* surfaces that were white */
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.or-kpi,.inv-kpi,.wd-metric,.wd-btn,.wd-icon-btn,.wd-pay-btn,.ob-thumb,.cat-list,.cat-row,.cat-thumb,.pf-box,.pf-max,.admin-bilingual-panel,.admin-bilingual-title,.admin-language-column,.admin-banner-card,.admin-preview-image,.admin-savebar,.ppb-empty,.int-copy,.int-events,.dash-avatar,.gm-tip,.gm-note,.dash-ok,.nq-link,.nq-tile,.admin-status-bar-note,.wsd-sum>div,.wsd-row,.wsd-st-sum>div,.wsd-pay-box,.pr-lines li,.pr-sum,.or-sources button,.or-table-wrap,.or-ads,.admin-chip,.admin-color-tab,.admin-glance-card,.ob-card,.admin-modal,.admin-modal-card,[role=dialog]){background-color:#1f1f23!important;border-color:rgba(255,255,255,.08)!important;color:#ecedf0}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.or-table th,.wd-table th){background:#26262b!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.or-table tfoot td,.wsd-ledger tfoot td){background:#2a2018!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.or-kpi.hi,.wsd-sum .wsd-sum-main){background:linear-gradient(150deg,rgba(239,115,66,.28),rgba(239,115,66,.1))!important;border-color:rgba(239,115,66,.3)!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .or-sources button.on{background:#ef7342!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell tr.inv-product,html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell tr.inv-product td{background:#1f1f23!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.admin-language-dot.ar,.admin-language-dot.en){background:rgba(255,255,255,.08)!important;color:#ddd!important}
+/* badges, pills, tags */
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.admin-badge.success,.acc-pill.ok,.ob-status-pill.tone-done,em.st-delivered,.wd-status.paid,.or-st.st-delivered){background:rgba(52,199,89,.16)!important;color:#5fd98a!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.admin-badge.warning,.acc-pill.warn,.ob-status-pill.tone-pending,em.st-pending,.wd-status.partial){background:rgba(255,179,64,.15)!important;color:#ffc46b!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.admin-badge.danger,.acc-pill.danger,.ob-status-pill.tone-stop,em.st-cancelled,.admin-status-chip.cancelled,.admin-status-chip.returned){background:rgba(255,99,71,.15)!important;color:#ff8a73!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.admin-badge.muted,.acc-pill.muted,.acc-pill.courier,.ob-tag,.admin-tag,.admin-tag.static,.or-src,.or-st,span.danger,span.warning){background:rgba(255,255,255,.07)!important;color:#d6d6db!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.ob-tag.ob-ref,.ob-tag.ob-partial,.or-st){background:rgba(239,115,66,.15)!important;color:#f59a6a!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.wd-metric-icon,.wd-avatar){background:rgba(239,115,66,.14)!important;color:#f3955f!important}
+/* text that was hard-coded dark */
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.ob-name,.ob-item-name,.wd-reference,.nq-stat-value,.recharts-legend-item-text,.wsd-who b,.wsd-cell b,.or-kpi b,.or-ads-grid b,.or-table td,.cat-row,.cat-row button,.wd-panel b,.wd-card b,.wd-trader b,td b){color:#f2f2f4!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.wd-status,.acc-out,td.num.acc-out,p,.admin-hint,.wsd-cell small,.wsd-cell span){color:#a8a8b0}
+/* orange text: brighter on dark */
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.admin-count,.acc-in,td.num.acc-in,.ob-deliv,.admin-link,.or-profit,.or-table td a,.wsd-owed b,.or-kpi.hi b,a.ob-tag,.c-red,.gl-link){color:#f59a6a!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .admin-warning-text{color:#ffb36b!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell img{background-color:transparent}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.admin-product-cell img,.admin-glance-card img,.ob-thumb img,.cat-thumb img,.inv-product img){mix-blend-mode:normal!important;background:#2a2a2f!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .hring-admin-frame{background:#1f1f23!important}
+}
+@media screen{
+/* --- third pass --- */
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .admin-main :is(b,strong,dd,h1,h2,h3,h4,h5){color:#f2f2f4}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .admin-main :is(dt,th,label>span,.admin-field>span){color:#9a9aa2}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .admin-main :is(button,a.wd-btn):not([class*=primary]):not(.danger):not(.on):not(.active):not(.is-active):not([class*=pill]):not([class*=status]):not([class*=badge]){color:#e6e6ea}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .admin-main :is(button,a.wd-btn):not([class*=primary]) svg{color:inherit}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.inv-chip.is-ok,.inv-margin.is-good){color:#5fd98a!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.inv-chip.is-low,.inv-margin.is-mid){color:#ffc46b!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.inv-chip.is-out,.inv-margin.is-bad){color:#ff8a73!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .inv-table td{background:transparent!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(td.num.acc-out,.acc-out){color:#c9c9cf!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.dash-stock-bar,.gl-hbar){background-color:rgba(255,255,255,.08)!important}
+}
+@media screen{
+/* --- fourth pass: gradients and segmented controls --- */
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .admin-brand img{filter:invert(1) brightness(1.8)!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .hring-admin-seg{background:rgba(255,255,255,.06)!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .hring-admin-seg button{color:#9a9aa2!important;background:transparent!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .hring-admin-seg button[aria-pressed=true]{background:#2c2c31!important;color:#fff!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.admin-steps li.current,.wd-metric-owed,.dash-pnl .total,.total){background:linear-gradient(160deg,rgba(239,115,66,.26),rgba(239,115,66,.08))!important;border-color:rgba(239,115,66,.3)!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.admin-steps li.current *,.wd-metric-owed *,.dash-pnl .total *){color:#f6f6f8!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .admin-steps li.current i{background:#ef7342!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.gm-stage,.hs-head-preview){background:#18181b!important;border-color:rgba(255,255,255,.07)!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .nq-box.green{background:rgba(52,199,89,.1)!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .nq-box.green b{color:#5fd98a!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .wd-header :is(a,button){background:rgba(255,255,255,.06)!important;color:#ececf0!important;border-color:rgba(255,255,255,.1)!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .wd-header :is(a,button).wd-primary{background:#ef7342!important;color:#fff!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.admin-stepper button,.admin-photo-tools button,.admin-photo-index,.admin-language-column-heading span,.admin-preview-image span){background:#2a2a2f!important;color:#e6e6ea!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .admin-photo-grid li{background:#1f1f23!important;border-color:rgba(255,255,255,.08)!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .admin-photo-grid li.primary{border-color:#ef7342!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .admin-topbar{background:rgba(18,18,20,.85)!important;border-color:rgba(255,255,255,.06)!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .admin-topbar :is(button,a){color:#ececf0!important}
+}

@@ -8,6 +8,8 @@ import '../admin-theme.css';
 import '../admin-typography.css';
 import '../admin-apple.css';
 import '../admin-glass.css';
+import '../admin-dark.css';
+import { THEME_BOOT } from '@/components/admin/theme-toggle';
 
 // The admin can be added to a phone's home screen and opens full screen like an app
 // (public/admin.webmanifest, scoped to /admin; the storefront is not affected).
@@ -20,5 +22,5 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: '#f6f1ea', viewportFit: 'cover' };
 
 export default function AdminRootLayout({ children }: { children: ReactNode }) {
-  return children;
+  return <><script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />{children}</>;
 }
