@@ -145,3 +145,23 @@ html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.int-steps i
 html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell tr:is(:hover,:active) :is(td,th){background:rgba(255,255,255,.05)!important}
 html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.acc-tabs a,.acc-chips a,.inv-cost-btn):not(.is-on):not(.on):not(.active):is(:hover,:active){background:rgba(255,255,255,.07)!important;color:#fff!important}
 }
+@media screen{
+/* --- sixth pass: dialogs, sheets and editors --- */
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.mo-tile,.mo-summary,.mo-photo,.wr-workspace,.wr-toolbar,.wr-controls,.wr-save-area,.wr-button,.wr-icon-button,.wr-toolbar-icon,.wr-paper-options button,.ws-trader-list button,.bundle-pick button,.bundle-sum,.ws-pay-type button,.admin-modal-heading,.wd-payment-summary,.wd-payment-icon,.wd-account-pick button,.promo-editor>section,.promo-types button,.promo-durations button,.promo-summary,.promo-preview,.sheet,.sheet-head,.sheet-preview,.sheet-preview-img,.sheet-fields,.sheet-fields label,.sheet-image,.admin-image-empty,.admin-modal-body,.admin-modal-foot,.admin-modal-actions){background-color:#1f1f23!important;border-color:rgba(255,255,255,.08)!important;color:#ecedf0}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.wr-workspace,.wr-paper-stage){background-color:#141416!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.mo-summary,.wd-payment-summary,.bundle-sum,.promo-summary){background:#26262b!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.mo-summary,.wd-payment-summary,.bundle-sum,.promo-summary,.sheet-fields label,.mo-tile) :is(span,div,dt,dd,small,p){color:inherit}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.mo-summary,.wd-payment-summary,.bundle-sum) :is(h4,b,strong,.mo-total,.mo-total *){color:#f4f4f6!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.mo-tile,.ws-trader-list button,.bundle-pick button,.ws-pay-type button,.wd-account-pick button,.promo-types button,.promo-durations button,.wr-paper-options button):is(.on,.active,.is-on,.selected,[aria-pressed=true],[aria-checked=true]){background:rgba(239,115,66,.16)!important;border-color:rgba(239,115,66,.55)!important;color:#fff!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.wr-sheet,.wr-sheet *){color-scheme:light}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell [role=dialog] :is(span,div,label,li):not([class*=badge]):not([class*=tag]):not([class*=pill]):not([class*=status]):not(.wr-sheet *){color:inherit}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell [role=dialog]{color:#ecedf0}
+}
+@media screen{
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.admin-modal-heading .admin-icon-btn,[role=dialog] .admin-icon-btn){background:rgba(255,255,255,.07)!important;color:#ececf0!important;border-color:rgba(255,255,255,.08)!important}
+}
+@media screen{
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .pf-max button{background:rgba(52,199,89,.14)!important;border-color:rgba(95,217,138,.5)!important;color:#5fd98a!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .pf-max span{color:#a8a8b0!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .sheet-fields :is(input,textarea,select){background:transparent!important;border:0!important}
+}
