@@ -115,7 +115,7 @@ html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .hring-admin-seg
 html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.admin-steps li.current,.wd-metric-owed,.dash-pnl .total,.total){background:linear-gradient(160deg,rgba(239,115,66,.26),rgba(239,115,66,.08))!important;border-color:rgba(239,115,66,.3)!important}
 html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.admin-steps li.current *,.wd-metric-owed *,.dash-pnl .total *){color:#f6f6f8!important}
 html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .admin-steps li.current i{background:#ef7342!important}
-html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.gm-stage,.hs-head-preview){background:#18181b!important;border-color:rgba(255,255,255,.07)!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.gm-stage){background:#18181b!important;border-color:rgba(255,255,255,.07)!important}
 html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .nq-box.green{background:rgba(52,199,89,.1)!important}
 html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .nq-box.green b{color:#5fd98a!important}
 html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .wd-header :is(a,button){background:rgba(255,255,255,.06)!important;color:#ececf0!important;border-color:rgba(255,255,255,.1)!important}
@@ -164,4 +164,27 @@ html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.admin-modal
 html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .pf-max button{background:rgba(52,199,89,.14)!important;border-color:rgba(95,217,138,.5)!important;color:#5fd98a!important}
 html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .pf-max span{color:#a8a8b0!important}
 html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .sheet-fields :is(input,textarea,select){background:transparent!important;border:0!important}
+}
+@media screen{
+/* --- seventh pass: phone layouts --- */
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .ws-page{--wd-ink:#f2f2f4;--wd-muted:#9a9aa2;--wd-line:rgba(255,255,255,.08);--wd-sand:#26262b;--wd-green:#5fd98a;color:#f2f2f4}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .ws-page dl{background:#26262b!important;border-color:rgba(255,255,255,.07)!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .ws-page dl :is(dt,dd){color:#f2f2f4}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .ws-page dl dt{color:#9a9aa2!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .ws-page :is(.wd-btn,.wd-filter-btn,a.wd-btn):not(.wd-primary){background:rgba(255,255,255,.06)!important;color:#ececf0!important;border-color:rgba(255,255,255,.1)!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .ws-page :is(.wd-mobile-card,.wd-card,article){border-color:rgba(255,255,255,.08)!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .ws-page .wd-tabs{background:transparent!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .ws-page .wd-tabs :is(button,.is-active){background:transparent!important;color:#9a9aa2!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .ws-page .wd-tabs .is-active{color:#fff!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .acc-chips a{background:rgba(255,255,255,.06)!important;color:#e6e6ea!important;border-color:rgba(255,255,255,.08)!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .pf-total span{color:#e6e6ea!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell :is(.admin-stat svg,.dash-inv-chips span){background:rgba(239,115,66,.14)!important;color:#f3955f!important;border-color:rgba(239,115,66,.2)!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .dash-inv-chips span{background:rgba(255,255,255,.07)!important;color:#d6d6db!important}
+}
+@media screen{
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .ws-page :is(.wd-pay-btn,.wd-btn.wd-pay-btn,.wd-receive-btn){background:#ef7342!important;color:#fff!important;border-color:#ef7342!important}
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .ws-page .wd-panel-head,html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .ws-page .wd-tabs-row{background:transparent!important}
+}
+@media screen{
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .ws-page .wd-btn.wd-primary{background:#ef7342!important;color:#fff!important;border-color:#ef7342!important}
 }

@@ -104,3 +104,5 @@ html body .admin-shell .wd-account-pick button{font-size:13px!important}
   .wsd-statement{position:absolute;inset:0 0 auto 0;padding:24px;background:#fff}
   .wsd-statement .wd-table-scroll{overflow:visible!important;max-height:none!important}
 }
+@media(max-width:720px){.wd-invoice-cards{grid-template-columns:minmax(0,1fr)}.wd-invoice-cards article{min-width:0}.wd-mobile-card-actions{flex-wrap:wrap}.wd-mobile-card-actions>*{flex:1 1 calc(50% - 6px);min-width:0;justify-content:center}}
+@media(max-width:720px){.wd-mobile-card-actions .wd-btn{white-space:nowrap;padding-inline:10px!important;font-size:13px!important}}
