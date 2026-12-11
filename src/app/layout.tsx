@@ -41,5 +41,5 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const cookieStore = await cookies();
   const language = normalizeLanguage(cookieStore.get(LANGUAGE_COOKIE)?.value);
-  return <html lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'} data-scroll-behavior="smooth"><head>{/* Fonts are self-hosted (src/app/fonts.css) with font-display: swap; no preload, so the first product photo isn't held back. */}</head><body><LanguageProvider initialLanguage={language}>{children}</LanguageProvider></body></html>;
+  return <html lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'} data-scroll-behavior="smooth"><head>{/* Fonts are self-hosted (src/app/fonts.css) with font-display: optional; the storefront layout preloads its main weights. */}</head><body><LanguageProvider initialLanguage={language}>{children}</LanguageProvider></body></html>;
 }

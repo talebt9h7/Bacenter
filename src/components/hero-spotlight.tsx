@@ -5,8 +5,6 @@ import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { mediaSrc, mediaSrcSet, primaryImage, type Product } from '@/lib/types';
 import { useLanguage } from './language-provider';
 import { colorGroups, hasSizes } from '@/lib/variants';
-import '@fontsource/reem-kufi/arabic-700.css';
-import '@fontsource/reem-kufi/latin-700.css';
 import '@/app/hero-headline.css';
 
 export type HeroHeadline = { line1?: string; line1Ar?: string; line2?: string; line2Ar?: string };

@@ -9,8 +9,6 @@ import { api, Field, ImageField, Modal, Switch, useFlash } from './ui';
 import { useLanguage } from '@/components/language-provider';
 import { storefrontT } from '@/lib/i18n';
 import type { HomepageConfig } from '@/lib/settings';
-import '@fontsource/reem-kufi/arabic-700.css';
-import '@fontsource/reem-kufi/latin-700.css';
 import '@/app/hero-headline.css';
 
 type Props = { initial: HomepageConfig };
