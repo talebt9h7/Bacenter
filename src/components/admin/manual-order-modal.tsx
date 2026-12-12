@@ -48,6 +48,8 @@ export function ManualOrderModal({ catalog, costLayers, couriers = [], defaultCo
   const { flash, fail } = useFlash();
   const addLine = (row: CatalogRow) => { if (lines.some(x => x.variantId === row.variantId)) { setLines(v => v.map(x => (x.variantId === row.variantId ? { ...x, quantity: Math.min(x.stock, x.quantity + 1) } : x))); return; } setLines(v => [...v, { ...row, stock: row.stock + (held.get(row.variantId) ?? 0), quantity: 1, unitPrice: row.salePriceIqd }]); };
   const subtotal = lines.reduce((s, x) => s + x.unitPrice * x.quantity, 0), safeDiscount = Math.min(Math.max(0, Number(discount) || 0), subtotal), delivery = fulfillment === 'pickup' ? 0 : shipping === '' ? (zoneRates[governorate] ?? null) : Math.max(0, Number(shipping) || 0), total = Math.max(0, subtotal - safeDiscount) + (delivery ?? 0);
+  // A delivered order's products are final (stock, cost and profit are settled); its other details can still change.
+  const itemsLocked = !!order && order.status === 'delivered';
   async function save() {
     if (!order) return;
     setBusy(true);
@@ -60,7 +62,7 @@ export function ManualOrderModal({ catalog, costLayers, couriers = [], defaultCo
         address: isWholesale ? (order.address?.line1 && order.address.line1.length >= 3 ? order.address.line1 : 'بيع جملة') : fulfillment === 'pickup' ? (address.trim() || pickupText) : address, landmark: order.address?.landmark ?? '',
         source, sourceNote, shipping: fulfillment === 'pickup' || isWholesale ? 0 : delivery ?? 0, discount: safeDiscount,
         paymentMethod, paymentStatus: paymentMethod === 'cod' ? order.paymentStatus : paymentStatus, customerNote: note,
-        items: lines.map(x => ({ variantId: x.variantId, quantity: x.quantity, unitPrice: x.unitPrice })),
+        ...(itemsLocked ? {} : { items: lines.map(x => ({ variantId: x.variantId, quantity: x.quantity, unitPrice: x.unitPrice })) }),
         ...(isWholesale ? {} : { fulfillment }), courierId: !isWholesale && fulfillment === 'courier' && courierId ? Number(courierId) : null, courierFeeIqd: fulfillment === 'courier' ? order.courierFeeIqd ?? null : null,
       } });
       onSaved?.(data.order); onClose();
@@ -87,7 +89,8 @@ export function ManualOrderModal({ catalog, costLayers, couriers = [], defaultCo
       
     </div>
 
-    <section className="admin-card" style={{ marginTop: 18 }}>
+    {itemsLocked && <p className="admin-hint mo-locked-note" role="note">{L('هذا الطلب تم توصيله، فمنتجاته وكمياته ما تتغير لأن المخزون والأرباح انحسبت. تكدر تعدل باقي المعلومات.', 'This order is delivered, so its products and quantities are locked (stock and profit are already counted). Other details can still be edited.')}</p>}
+    <section className={`admin-card${itemsLocked ? ' mo-locked' : ''}`} style={{ marginTop: 18 }} inert={itemsLocked} aria-disabled={itemsLocked || undefined}>
       <div className="admin-card-heading"><h3>{L('المنتجات', 'Products')}</h3></div>
       <input className="mo-search" type="search" value={selected} onChange={e => setSelected(e.target.value)} placeholder={L('ابحث باسم المنتج أو اللون…', 'Search product or colour…')} aria-label={L('بحث المنتجات', 'Search products')} />
       <div className="mo-grid" role="list">

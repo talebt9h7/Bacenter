@@ -244,3 +244,4 @@ html[dir=rtl] .admin-nav-group.folded .admin-nav-group-head svg{transform:rotate
 .admin-swatch-remove{width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.06);color:#6e6e73;font-size:16px;line-height:1;cursor:pointer;flex:none}
 html[data-admin-theme=dark] .admin-swatch-remove{background:rgba(255,255,255,.08);color:#ddd}
 .admin-swatch-field{grid-column:1/-1}
+.mo-locked{opacity:.55;pointer-events:none}.mo-locked-note{margin:14px 0 0;padding:10px 12px;border-radius:12px;background:rgba(239,115,66,.1);color:#9a4a1f}html[data-admin-theme=dark] .mo-locked-note{color:#f59a6a}
