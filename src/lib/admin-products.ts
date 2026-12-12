@@ -1,3 +1,4 @@
+import { cleanSwatchHex } from '@/lib/swatch';
 import { eq, inArray, notInArray, and } from 'drizzle-orm';
 import { db } from '@/db';
 import { products, productVariants } from '@/db/schema';
@@ -55,7 +56,7 @@ export function validateProductInput(body: unknown): { data?: ProductInput; erro
     const seenKey = `${colorName.toLowerCase()}|${size.toLowerCase()}`;
     if (seen.has(seenKey)) return { error: size ? `“${colorName}” in size “${size}” is listed twice.` : `The color “${colorName}” is listed twice.` };
     seen.add(seenKey);
-    const hex = typeof color.hex === 'string' && /^#[0-9a-f]{6}$/i.test(color.hex) ? color.hex.toLowerCase() : '#333333';
+    const hex = cleanSwatchHex(color.hex);
     const stock = Number(color.stock);
     if (!Number.isInteger(stock) || stock < 0 || stock > 1000000) return { error: `Stock for “${colorName}” must be a whole number of 0 or more.` };
     const images = Array.isArray(color.images) ? color.images.filter(isImage).slice(0, 12) : [];

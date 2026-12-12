@@ -6,6 +6,7 @@ import { useLanguage } from '@/components/language-provider';
 import { productT } from '@/lib/i18n';
 import { stockLevel } from '@/lib/stock-level';
 import { matchesSearch } from '@/lib/search-text';
+import { swatch } from '@/lib/swatch';
 
 type Row = { id: string; name: string; nameAr?: string; image: string; category: string; categoryId: string; price: number; published: boolean; stock: number; colors: { id: number; name: string; nameAr?: string; hex: string; stock: number; photos: number }[] };
 type Category = { id: string; name: string; nameAr?: string };
@@ -86,7 +87,7 @@ export function ProductTable({ rows, lowStockThreshold, categories }: { rows: Ro
   } : {};
   const dragClass = (row: Row) => `${sorting ? 'is-sortable' : ''} ${dragId === row.id ? 'is-dragging' : ''} ${overId === row.id && dragId !== row.id ? 'is-over' : ''}`;
   const sortControls = (row: Row, index: number) => <div className="ap-sort"><span className="ap-handle" aria-hidden="true"><GripVertical size={16} /></span><b>{index + 1}</b><button type="button" onClick={() => step(row.id, -1)} disabled={index === 0} aria-label={tt('Move up', 'تحريك لفوق')}><ArrowUp size={14} /></button><button type="button" onClick={() => step(row.id, 1)} disabled={index === visible.length - 1} aria-label={tt('Move down', 'تحريك لتحت')}><ArrowDown size={14} /></button></div>;
-  const chips = (row: Row) => <div className="admin-color-chips">{row.colors.map(color => <Link key={color.id} href={`/admin/products/${row.id}?color=${color.id}`} className={`admin-chip ${stockLevel(color.stock, lowStockThreshold) === 'out' ? 'danger' : stockLevel(color.stock, lowStockThreshold) === 'low' ? 'warning' : ''}`} title={ar ? `${color.nameAr || color.name}: ${color.stock} بالمخزون · ${color.photos} صور` : `${color.name}: ${color.stock} in stock · ${color.photos} photos`}><i style={{ background: color.hex }} />{ar ? color.nameAr || color.name : color.name}<b>{color.stock}</b></Link>)}</div>;
+  const chips = (row: Row) => <div className="admin-color-chips">{row.colors.map(color => <Link key={color.id} href={`/admin/products/${row.id}?color=${color.id}`} className={`admin-chip ${stockLevel(color.stock, lowStockThreshold) === 'out' ? 'danger' : stockLevel(color.stock, lowStockThreshold) === 'low' ? 'warning' : ''}`} title={ar ? `${color.nameAr || color.name}: ${color.stock} بالمخزون · ${color.photos} صور` : `${color.name}: ${color.stock} in stock · ${color.photos} photos`}><i style={{ background: swatch(color.hex) }} />{ar ? color.nameAr || color.name : color.name}<b>{color.stock}</b></Link>)}</div>;
   const status = (row: Row) => row.published ? <span className="admin-badge success">{tr('Live')}</span> : <span className="admin-badge muted">{tr('Draft')}</span>;
 
   return <section className="admin-card ap-card">
@@ -125,7 +126,7 @@ export function ProductTable({ rows, lowStockThreshold, categories }: { rows: Ro
           <Link href={`/admin/products/${row.id}`} className="ap-tile-name" draggable={false}>{ar ? row.nameAr || row.name : row.name}</Link>
           <small>{catName(row.categoryId)}</small>
           <div className="ap-tile-row"><b>{iqd(row.price)}</b><span className={`ap-stock ${row.stock <= 0 ? 'out' : ''}`}>{row.stock} {tt('in stock', 'بالمخزون')}</span></div>
-          <div className="ap-dots">{row.colors.map(c => <Link key={c.id} href={`/admin/products/${row.id}?color=${c.id}`} title={`${ar ? c.nameAr || c.name : c.name}: ${c.stock}`} className={stockLevel(c.stock, lowStockThreshold)} style={{ background: c.hex }} draggable={false} />)}</div>
+          <div className="ap-dots">{row.colors.map(c => <Link key={c.id} href={`/admin/products/${row.id}?color=${c.id}`} title={`${ar ? c.nameAr || c.name : c.name}: ${c.stock}`} className={stockLevel(c.stock, lowStockThreshold)} style={{ background: swatch(c.hex) }} draggable={false} />)}</div>
         </div>
       </article>)}
       {!visible.length && <p className="admin-empty">{tr('No products match that filter.')}</p>}

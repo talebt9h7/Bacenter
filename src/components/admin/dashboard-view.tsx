@@ -12,6 +12,7 @@ import { Breakdown, GlassBars, GlassCard, GlassLink, GlassSpark, Gauge, HeroChar
 /** Channels in UR orange shades, so the page keeps one colour. */
 const GL_PALETTE = ['#ef7342', '#f39a6c', '#f6bd9c', '#d65a2a', '#fad8c4', '#b9481f', '#c9c9cc', '#e2e2e4'];
 import type { DashboardData } from '@/lib/dashboard-data';
+import { swatch } from '@/lib/swatch';
 
 const STATUS_AR: Record<string, string> = { pending: 'قيد الانتظار', confirmed: 'مؤكد', processing: 'قيد التجهيز', shipped: 'تم الشحن', delivered: 'تم التوصيل', cancelled: 'ملغي', returned: 'مرتجع' };
 const STATUS_EN: Record<string, string> = { pending: 'Pending', confirmed: 'Confirmed', processing: 'Processing', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled', returned: 'Returned' };
@@ -175,11 +176,11 @@ export function DashboardView({ data, adminName }: { data: DashboardData; adminN
         <div className="dash-inv-chips"><span className="danger">{inv.soldOut} {tt('sold out', 'نافد')}</span><span className="warning">{inv.low} {tt(`low (≤${inv.lowThreshold})`, `منخفض (≤${inv.lowThreshold})`)}</span><span>{inv.published}/{inv.products} {tt('products live', 'منتج منشور')}</span></div>
         <h3 className="dash-sub">{tt('Restock soon', 'يحتاج إعادة تخزين')}</h3>
         {data.stockAlerts.length ? <ul className="dash-alerts">{data.stockAlerts.map(v => <li key={v.id}>
-          {v.image ? <img src={v.image} alt="" loading="lazy" /> : <span className="dash-thumb" style={{ background: v.hex }} />}
-          <div><b>{lang === 'ar' ? v.productAr : v.product}</b><small><i style={{ background: v.hex }} />{lang === 'ar' ? v.colorAr : v.color}{v.reserved ? ` · ${tt(`${v.reserved} reserved`, `${v.reserved} محجوز`)}` : ''}</small></div>
+          {v.image ? <img src={v.image} alt="" loading="lazy" /> : <span className="dash-thumb" style={{ background: swatch(v.hex) }} />}
+          <div><b>{lang === 'ar' ? v.productAr : v.product}</b><small><i style={{ background: swatch(v.hex) }} />{lang === 'ar' ? v.colorAr : v.color}{v.reserved ? ` · ${tt(`${v.reserved} reserved`, `${v.reserved} محجوز`)}` : ''}</small></div>
           <span className={`dash-left ${v.available === 0 ? 'out' : ''}`}><strong>{v.available}</strong><small>{v.daysLeft != null ? tt(`~${v.daysLeft}d left`, `~${v.daysLeft} يوم`) : tt('available', 'متاح')}</small></span>
         </li>)}</ul> : <p className="dash-ok">{tt('Every published colour has healthy stock.', 'كل الألوان المنشورة مخزونها جيد.')}</p>}
-        {data.deadStock.length > 0 && <><h3 className="dash-sub">{tt('Not selling (60+ days)', 'راكد (أكثر من 60 يوم)')}</h3><ul className="dash-dead">{data.deadStock.map(v => <li key={v.id}><span><i style={{ background: v.hex }} />{lang === 'ar' ? v.productAr : v.product} · {lang === 'ar' ? v.colorAr : v.color}</span><b>{v.onHand}</b></li>)}</ul></>}
+        {data.deadStock.length > 0 && <><h3 className="dash-sub">{tt('Not selling (60+ days)', 'راكد (أكثر من 60 يوم)')}</h3><ul className="dash-dead">{data.deadStock.map(v => <li key={v.id}><span><i style={{ background: swatch(v.hex) }} />{lang === 'ar' ? v.productAr : v.product} · {lang === 'ar' ? v.colorAr : v.color}</span><b>{v.onHand}</b></li>)}</ul></>}
       </Card>
       <Card delay={620} icon={<Users size={17} />} title={tt('Customers', 'الزبائن')} action={<Link href="/admin/customers" className="dash-link">CRM <ArrowRight size={13} /></Link>}>
         <div className="dash-cust-stats">

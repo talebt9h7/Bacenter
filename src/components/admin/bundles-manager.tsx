@@ -7,6 +7,7 @@ import type { BundleView } from '@/lib/bundles';
 import type { VariantOption } from '@/lib/admin-catalog';
 import { api, ImageField, Modal, useFlash } from './ui';
 import { Card, Kpi, PageHero, iqd } from './dash-ui';
+import { swatch } from '@/lib/swatch';
 
 type Draft = { id?: number; name: string; nameAr: string; description: string; descriptionAr: string; image: string; priceIqd: string; items: { variantId: number; quantity: number }[]; active: boolean; sortOrder: number };
 const blank = (): Draft => ({ name: '', nameAr: '', description: '', descriptionAr: '', image: '', priceIqd: '', items: [], active: true, sortOrder: 0 });
@@ -101,7 +102,7 @@ function BundleEditor({ draft, catalog, busy, onClose, onSave }: { draft: Draft;
         <h3 className="pce-title">{tt('1. Items in the bundle', '1. القطع داخل البكج')}</h3>
         <label className="admin-search"><Search size={15} /><input value={q} onChange={e => setQ(e.target.value)} placeholder={tt('Search products or colours…', 'ابحث عن منتج أو لون…')} /></label>
         <div className="bundle-pick">{results.map(v => <button type="button" key={v.variantId} onClick={() => add(v.variantId)} className={d.items.some(i => i.variantId === v.variantId) ? 'on' : ''} disabled={!v.published}>
-          <img src={thumb(v.image)} alt="" /><span><b>{ar ? v.productNameAr || v.productName : v.productName}</b><small><i style={{ background: v.hex }} /> {ar ? v.colorAr || v.color : v.color} · {iqd(v.salePriceIqd)} · {tt(`${v.available} left`, `باقي ${v.available}`)}</small></span><Plus size={14} />
+          <img src={thumb(v.image)} alt="" /><span><b>{ar ? v.productNameAr || v.productName : v.productName}</b><small><i style={{ background: swatch(v.hex) }} /> {ar ? v.colorAr || v.color : v.color} · {iqd(v.salePriceIqd)} · {tt(`${v.available} left`, `باقي ${v.available}`)}</small></span><Plus size={14} />
         </button>)}</div>
       </section>
       <section>

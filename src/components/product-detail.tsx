@@ -24,6 +24,7 @@ import type { BundleView } from '@/lib/bundles';
 import type { ProductPageBanner } from '@/lib/product-page-banner';
 import { formatDimensions, formatWarranty, formatWeight, pick, pickList, type HighlightIcon } from '@/lib/product-details';
 import { BadgeCheck, Coins, CreditCard as CardIcon, Droplets, Feather, Gift, Hand, KeyRound, Laptop, Lock, Magnet, Nfc, RulerDimensionLine, Smartphone, Zap } from 'lucide-react';
+import { swatch } from '@/lib/swatch';
 
 const HIGHLIGHT_ICON_COMPONENTS: Record<HighlightIcon, typeof CardIcon> = { cards: CardIcon, cash: Banknote, coins: Coins, rfid: Nfc, slim: Feather, size: RulerDimensionLine, leather: Layers, handmade: Hand, magnet: Magnet, lock: Lock, key: KeyRound, phone: Smartphone, laptop: Laptop, water: Droplets, weight: Feather, warranty: BadgeCheck, gift: Gift, quick: Zap };
 
@@ -168,7 +169,7 @@ export function ProductDetail({ product, related, initialColor, initialSize, ban
               aria-label={`${t('Choose a color')}: ${displayColorName(item)}`}
               aria-pressed={color.name === item.name}
               className={`${color.name === item.name ? 'selected' : ''} ${item.stock <= 0 ? 'swatch-sold-out' : ''}`}
-              style={{ '--swatch': item.hex } as React.CSSProperties}
+              style={{ '--swatch': swatch(item.hex) } as React.CSSProperties}
               onClick={() => chooseColor(item)}
             >
               {(() => { const shown = sized ? (findVariant(product, item.name, color.size) ?? item) : item; const src = shown.images[shown.primaryIndex] ?? shown.images[0]; return src ? <img src={mediaSrc(src, 160)} alt="" aria-hidden="true" /> : <span className="swatch-color-fill" aria-hidden="true" />; })()}

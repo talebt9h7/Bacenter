@@ -8,6 +8,7 @@ import type { PaymentView, PurchaseView, SupplierView } from '@/lib/procurement'
 import { supplierLedger } from '@/lib/procurement-ledger';
 import { api, Modal, useFlash } from './ui';
 import { Card, Kpi, PageHero, iqd } from './dash-ui';
+import { swatch } from '@/lib/swatch';
 
 type Data = { purchases: PurchaseView[]; suppliers: SupplierView[]; payments: PaymentView[] };
 type Tab = 'purchases' | 'suppliers' | 'payments';
@@ -165,7 +166,7 @@ function PurchaseDetail({ p, payments }: { p: PurchaseView; payments: PaymentVie
   return <div className="pr-detail">
     <table className="pr-lines"><thead><tr><th>{tt('Product', 'المنتج')}</th><th className="num">{tt('Qty', 'العدد')}</th><th className="num">{tt('Unit price', 'سعر الوحدة')}</th><th className="num">{tt('Landed cost', 'التكلفة الفعلية')}</th><th className="num">{tt('Sale price', 'سعر البيع')}</th><th className="num">{tt('Margin', 'هامش الربح')}</th><th className="num">{tt('Sold', 'انباع')}</th></tr></thead><tbody>
       {p.lines.map(l => { const margin = l.salePriceIqd ? (l.salePriceIqd - l.landedCostIqd) / l.salePriceIqd : null; return <tr key={l.id}>
-        <td><div className="pr-prod"><img src={thumb(l.image)} alt="" /><span><b>{ar ? l.productNameAr : l.productName}</b><small><i style={{ background: l.hex }} />{ar ? l.colorAr : l.color}</small></span></div></td>
+        <td><div className="pr-prod"><img src={thumb(l.image)} alt="" /><span><b>{ar ? l.productNameAr : l.productName}</b><small><i style={{ background: swatch(l.hex) }} />{ar ? l.colorAr : l.color}</small></span></div></td>
         <td className="num">{l.quantity}</td><td className="num">{unitLabel(l)}</td><td className="num"><b>{iqd(l.landedCostIqd)}</b></td>
         <td className="num">{l.salePriceIqd ? iqd(l.salePriceIqd) : '—'}</td>
         <td className="num">{margin == null ? '—' : <span className={margin < 0.2 ? 'pr-low' : 'pr-good'}>{Math.round(margin * 100)}%</span>}</td>
@@ -240,7 +241,7 @@ function PurchaseEditor({ catalog, suppliers, exchangeRate, onClose, onSaved, on
         <h3 className="pce-title">{tt('2. Products', '2. المنتجات')}</h3>
         <label className="admin-search"><Search size={15} /><input value={q} onChange={e => setQ(e.target.value)} placeholder={tt('Search products…', 'ابحث عن منتج…')} /></label>
         <div className="bundle-pick">{results.map(v => <button type="button" key={v.variantId} onClick={() => add(v)} className={lines.some(l => l.variantId === v.variantId) ? 'on' : ''}>
-          <img src={thumb(v.image)} alt="" /><span><b>{ar ? v.productNameAr || v.productName : v.productName}</b><small><i style={{ background: v.hex }} /> {ar ? v.colorAr || v.color : v.color} · {tt(`${v.available} in stock`, `بالمخزون ${v.available}`)}</small></span><Plus size={14} />
+          <img src={thumb(v.image)} alt="" /><span><b>{ar ? v.productNameAr || v.productName : v.productName}</b><small><i style={{ background: swatch(v.hex) }} /> {ar ? v.colorAr || v.color : v.color} · {tt(`${v.available} in stock`, `بالمخزون ${v.available}`)}</small></span><Plus size={14} />
         </button>)}</div>
       </section>
       <section>

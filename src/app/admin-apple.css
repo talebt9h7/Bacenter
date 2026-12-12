@@ -466,3 +466,12 @@ html body .admin-shell .pf-est{margin:6px 2px 0;font-size:12px!important;line-he
    Print sheets keep their own display faces (Ruqaa titles) through more specific rules. */
 html body .admin-shell :where(*:not(svg):not(svg *):not(code):not(pre):not(kbd)){font-family:var(--ap-font)}
 html body .admin-shell :where(svg text){font-family:var(--ap-font)}
+
+/* One typeface across the whole admin. The storefront rule in globals.css
+   (html[lang="ar"] body * { Noto Sans Arabic !important }) used to win over the admin stack, so most of
+   the admin showed Noto while Reports and Wholesale showed the Apple stack. This wins back everything in the
+   admin, dialogs and the login page; printed sheets (receipt, price list) keep their own fonts. */
+html[lang] body :is(.admin-shell,.al-page,body:has(.admin-shell) [role=dialog]),
+html[lang] body :is(.admin-shell,.al-page,body:has(.admin-shell) [role=dialog]) *:not(svg):not(svg *):not(code):not(pre):not(kbd):not(.wr-sheet):not(.wr-sheet *):not(.pl-sheet):not(.pl-sheet *):not(.pr-ref):not(.ob-ref){font-family:var(--ap-font,-apple-system,BlinkMacSystemFont,"SF Arabic","Geeza Pro","IBM Plex Sans Arabic","Segoe UI","Noto Sans Arabic",Tahoma,sans-serif)!important}
+html[lang] body :is(.admin-shell,.al-page) svg :is(text,tspan,title){font-family:var(--ap-font,-apple-system,BlinkMacSystemFont,"SF Arabic","Geeza Pro","IBM Plex Sans Arabic","Segoe UI","Noto Sans Arabic",sans-serif)!important}
+html[lang] body .admin-shell :is(code,pre,kbd,.pr-ref,.ob-ref){font-family:ui-monospace,SFMono-Regular,Menlo,monospace!important}

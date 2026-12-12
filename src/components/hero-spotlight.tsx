@@ -6,6 +6,7 @@ import { mediaSrc, mediaSrcSet, primaryImage, type Product } from '@/lib/types';
 import { useLanguage } from './language-provider';
 import { colorGroups, hasSizes } from '@/lib/variants';
 import '@/app/hero-headline.css';
+import { swatch } from '@/lib/swatch';
 
 export type HeroHeadline = { line1?: string; line1Ar?: string; line2?: string; line2Ar?: string };
 
@@ -80,7 +81,7 @@ function Slide({ product, hasHead, colorId, onColor }: { product: Product; hasHe
       {/* Normally no price here (the product page carries it); during an offer the saving is the reason to tap. */}
       {product.promotion && product.originalPriceIqd ? <p className="hs-price"><b>{product.salePriceIqd.toLocaleString('en-US')} {ar ? 'د.ع' : 'IQD'}</b><s>{product.originalPriceIqd.toLocaleString('en-US')}</s></p> : null}
       {swatches.length > 1 && <div className="hs-swatches" role="group" aria-label={ar ? 'الألوان' : 'Colours'}>
-        {swatches.map(c => <button type="button" key={c.id} title={ar ? (c.nameAr || c.name) : c.name} aria-label={ar ? (c.nameAr || c.name) : c.name} aria-pressed={c.id === color?.id} className={c.id === color?.id ? 'on' : ''} style={{ '--sw': c.hex } as React.CSSProperties} onClick={() => onColor(c.id)} />)}
+        {swatches.map(c => <button type="button" key={c.id} title={ar ? (c.nameAr || c.name) : c.name} aria-label={ar ? (c.nameAr || c.name) : c.name} aria-pressed={c.id === color?.id} className={c.id === color?.id ? 'on' : ''} style={{ '--sw': swatch(c.hex) } as React.CSSProperties} onClick={() => onColor(c.id)} />)}
       </div>}
       <div className="hs-actions">
         <Link href={href} prefetch className="hs-cta">{ar ? 'شوف التفاصيل' : 'See details'}</Link>

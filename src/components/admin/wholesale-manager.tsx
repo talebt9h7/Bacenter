@@ -17,6 +17,7 @@ import { estimateProfit, type CostLayer } from '@/lib/profit-estimate';
 import { DebtsPanel, StatementModal, type DebtTrader } from './wholesale-debts';
 import type { Debtor } from '@/lib/wholesale-data';
 import './wholesale-page.css';
+import { swatch } from '@/lib/swatch';
 
 type Line = { variantId: number; quantity: number; unitPrice: string; retailPrice: string };
 export type Trader = { name: string; phone: string; shop: string; city: string; total: number; owed: number; invoices: number; last: string };
@@ -191,7 +192,7 @@ function InvoiceEditor({ catalog: sourceCatalog, costLayers, invoice, traders = 
         <h3 className="pce-title">{tt('2. Products', '2. المنتجات')}</h3>
         <label className="admin-search"><Search size={15} /><input value={q} onChange={e => setQ(e.target.value)} placeholder={tt('Search products…', 'ابحث عن منتج…')} /></label>
         <div className="bundle-pick">{results.map(v => <button type="button" key={v.variantId} onClick={() => add(v)} className={lines.some(l => l.variantId === v.variantId) ? 'on' : ''} disabled={v.available <= 0}>
-          <img src={thumb(v.image)} alt="" /><span><b>{ar ? v.productNameAr || v.productName : v.productName}</b><small><i style={{ background: v.hex }} /> {ar ? v.colorAr || v.color : v.color} · {tt('wholesale', 'جملة')} {v.wholesalePriceIqd ? iqd(v.wholesalePriceIqd) : '—'} · {tt(`${v.available} in stock`, `بالمخزون ${v.available}`)}</small></span><Plus size={14} />
+          <img src={thumb(v.image)} alt="" /><span><b>{ar ? v.productNameAr || v.productName : v.productName}</b><small><i style={{ background: swatch(v.hex) }} /> {ar ? v.colorAr || v.color : v.color} · {tt('wholesale', 'جملة')} {v.wholesalePriceIqd ? iqd(v.wholesalePriceIqd) : '—'} · {tt(`${v.available} in stock`, `بالمخزون ${v.available}`)}</small></span><Plus size={14} />
         </button>)}</div>
       </section>
       <section>

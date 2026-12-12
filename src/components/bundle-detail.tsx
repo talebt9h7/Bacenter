@@ -8,6 +8,7 @@ import { track } from '@/lib/track';
 import { useStore } from './store-provider';
 import { useLanguage } from './language-provider';
 import { BundleCard } from './bundle-card';
+import { swatch } from '@/lib/swatch';
 
 export type BundlePartProduct = BundlePart & { subtitle: string; subtitleAr: string; description: string; descriptionAr: string; features: string[]; featuresAr: string[] };
 
@@ -91,7 +92,7 @@ export function BundleDetail({ bundle, parts, others }: { bundle: BundleView; pa
             </div>
             {p.options.length > 1 && <div className="bd-swatches" role="radiogroup" aria-label={`${partName(p)} — ${tt('colour', 'اللون')}`}>
               {p.options.map(o => <button key={o.variantId} type="button" role="radio" aria-checked={chosen[i] === o.variantId} className={`${chosen[i] === o.variantId ? 'is-on' : ''} ${o.available < p.quantity ? 'is-out' : ''}`} disabled={o.available < p.quantity} title={`${colorName(o)}${o.available < p.quantity ? ` — ${tt('sold out', 'نفد')}` : ''}`} onClick={() => pick(i, o.variantId)}>
-                {o.image ? <img src={mediaSrc(o.image, 160)} alt="" /> : <span style={{ background: o.hex }} />}
+                {o.image ? <img src={mediaSrc(o.image, 160)} alt="" /> : <span style={{ background: swatch(o.hex) }} />}
                 <small>{colorName(o)}</small>
               </button>)}
             </div>}
@@ -116,7 +117,7 @@ export function BundleDetail({ bundle, parts, others }: { bundle: BundleView; pa
       <div className="bd-items-grid">{parts.map((base, i) => { const p = current[i]; const sub = ar ? base.subtitleAr || base.subtitle : base.subtitle; const desc = ar ? base.descriptionAr || base.description : base.description; const feats = (ar && base.featuresAr.length ? base.featuresAr : base.features).filter(Boolean).slice(0, 4); return <article key={`${base.variantId}-${i}`} className="bd-item">
         <div className="bd-item-img">{p.image && <img src={mediaSrc(p.image, 800)} alt={`${partName(p)} — ${colorName(p)}`} loading="lazy" />}{p.quantity > 1 && <span className="bd-item-qty">×{p.quantity}</span>}</div>
         <div className="bd-item-body">
-          <span className="bd-item-color"><i style={{ background: p.hex }} />{colorName(p)}</span>
+          <span className="bd-item-color"><i style={{ background: swatch(p.hex) }} />{colorName(p)}</span>
           <h3>{partName(p)}</h3>
           {sub && <p className="bd-item-sub">{sub}</p>}
           {feats.length > 0 ? <ul>{feats.map(f => <li key={f}><Check size={14} /> <span>{f}</span></li>)}</ul> : desc ? <p className="bd-item-desc">{desc}</p> : null}
