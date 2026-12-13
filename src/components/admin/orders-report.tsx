@@ -24,6 +24,7 @@ export function OrdersReport({ report, finance, rangeLabel, singleDay }: { repor
       <div className="or-kpi"><span>عدد الطلبات</span><b><Num value={report.count} /></b><small>{report.active} فعّال · {report.lost} ملغي/مرتجع</small></div>
       <div className="or-kpi"><span>قيمة المنتجات</span><b><Num value={report.revenue} format="iqd" /> <small>د.ع</small></b><small>بدون أجور التوصيل</small></div>
       {finance && <div className="or-kpi hi"><span>مجموع أرباح الطلبات</span><b><Num value={report.profit} format="iqd" /> <small>د.ع</small></b><small>{num(report.realisedProfit)} د.ع منها من طلبات مُسلّمة</small></div>}
+      {finance && <div className="or-kpi"><span>توصيل على حسابي</span><b><Num value={report.deliveryCost} format="iqd" /> <small>د.ع</small></b><small>{report.freeDelivery} طلب توصيله مجاني · مخصوم من الربح</small></div>}
       <div className="or-kpi"><span>متوسط الطلب</span><b><Num value={report.active ? report.revenue / report.active : 0} format="iqd" /> <small>د.ع</small></b><small>{finance && report.active ? `ربح ${num(report.profit / report.active)} د.ع للطلب` : ' '}</small></div>
     </div>
 
@@ -38,7 +39,7 @@ export function OrdersReport({ report, finance, rangeLabel, singleDay }: { repor
     </div>
 
     {rows.length === 0 ? <div className="nq-empty">ماكو طلبات بهاي الفترة</div> : <div className="or-table-wrap"><table className="or-table">
-      <thead><tr><th>الطلب</th><th>الزبون</th><th>المصدر</th><th>الحالة</th><th>{singleDay ? 'الوقت' : 'التاريخ'}</th><th>القطع</th><th>المبلغ</th>{finance && <th>الربح</th>}</tr></thead>
+      <thead><tr><th>الطلب</th><th>الزبون</th><th>المصدر</th><th>الحالة</th><th>{singleDay ? 'الوقت' : 'التاريخ'}</th><th>القطع</th><th>المبلغ</th>{finance && <th>التوصيل عليّ</th>}{finance && <th>الربح</th>}</tr></thead>
       <tbody>{rows.map(r => { const dead = r.status === 'cancelled' || r.status === 'returned'; return <tr key={r.id} className={dead ? 'dead' : ''}>
         <td><Link href={`/admin/orders/${r.id}`}>{r.reference}</Link></td>
         <td>{r.name}</td>
@@ -47,9 +48,10 @@ export function OrdersReport({ report, finance, rangeLabel, singleDay }: { repor
         <td><bdi>{when(r.createdAt, singleDay)}</bdi></td>
         <td>{r.units}</td>
         <td>{dead ? '—' : num(r.revenue)}</td>
+        {finance && <td className="or-dcost">{dead || !r.deliveryCost ? '—' : <>−{num(r.deliveryCost)}{r.deliveryEstimated && <small>تقديري</small>}</>}</td>}
         {finance && <td className="or-profit">{dead ? '—' : <>{num(r.profit)}{r.unknownCost && <em title="بعض القطع بدون كلفة شراء">*</em>}{!r.realised && <small>متوقع</small>}</>}</td>}
       </tr>; })}</tbody>
-      <tfoot><tr><td colSpan={5}>المجموع{source ? ` · ${SOURCE_AR[source] ?? source}` : ''} ({total.orders} طلب)</td><td>{rows.reduce((t, r) => t + (r.status === 'cancelled' || r.status === 'returned' ? 0 : r.units), 0)}</td><td>{num(total.revenue)}</td>{finance && <td className="or-profit">{num(total.profit)}</td>}</tr></tfoot>
+      <tfoot><tr><td colSpan={5}>المجموع{source ? ` · ${SOURCE_AR[source] ?? source}` : ''} ({total.orders} طلب)</td><td>{rows.reduce((t, r) => t + (r.status === 'cancelled' || r.status === 'returned' ? 0 : r.units), 0)}</td><td>{num(total.revenue)}</td>{finance && <td className="or-dcost">{(() => { const c = rows.reduce((t, r) => t + r.deliveryCost, 0); return c ? `−${num(c)}` : '—'; })()}</td>}{finance && <td className="or-profit">{num(total.profit)}</td>}</tr></tfoot>
     </table></div>}
     {(report.rows.length < report.count || (finance && report.unknownCost > 0)) && <p className="or-note">{report.rows.length < report.count ? `يعرض أحدث ${report.rows.length} طلب من ${report.count}. ` : ''}{finance && report.unknownCost > 0 ? `* ${report.unknownCost} طلب بيه قطع بدون كلفة شراء، فربحها محسوب بس على القطع اللي إلها كلفة.` : ''}</p>}
   </div>;

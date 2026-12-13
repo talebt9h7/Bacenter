@@ -114,7 +114,7 @@ async function computeReports(input: { period?: string; from?: string; to?: stri
     for (const item of itemsOf(o)) if (item.variantId) velocity.set(item.variantId, (velocity.get(item.variantId) ?? 0) + Number(item.quantity || 0));
   }
   const stockOfProduct = (pid: string) => variantRows.filter(v => v.productId === pid).reduce((s, v) => ({ onHand: s.onHand + v.stock, available: s.available + Math.max(0, v.stock - (reserved.get(v.id) ?? 0)), perDay: s.perDay + (velocity.get(v.id) ?? 0) / 30 }), { onHand: 0, available: 0, perDay: 0 });
-  const totalProfit = money.profit || 1;
+  const totalProfit = money.productProfit || 1;
   const productTable = productRows.map(p => {
     const a = productAgg.get(p.id) ?? newAgg(); const st = stockOfProduct(p.id);
     return { id: p.id, name: p.name, nameAr: p.nameAr || p.name, category: p.category, image: imageOf(p.id), published: p.published, units: a.units, orders: a.orders.size, revenue: round(a.revenue), cost: round(a.cost), profit: round(a.profit), margin: a.knownRevenue ? a.profit / a.knownRevenue : null, profitShare: a.profit / totalProfit, returnedUnits: a.returnedUnits, onHand: st.onHand, available: st.available, daysLeft: st.perDay > 0 ? Math.floor(st.available / st.perDay) : null, sellThrough: a.units + st.available ? a.units / (a.units + st.available) : 0 };
@@ -156,10 +156,16 @@ async function computeReports(input: { period?: string; from?: string; to?: stri
   const ordersList = placed.slice(0, 250).map(o => { const m = orderMoney(o); return { id: o.id, reference: o.reference, name: o.name, phone: o.phone, source: o.source, status: o.status, governorate: o.governorate, revenue: round(m.revenue), profit: o.status === 'delivered' ? round(m.profit) : null, shipping: o.shippingCents, total: o.totalCents, units: m.units, createdAt: o.createdAt.toISOString() }; });
 
   // ---- orders report: every order placed in the range, its source and its profit ----
-  // Profit = items after discount minus purchase cost (delivery fee excluded). Delivered orders are
+  // Profit = items after discount minus purchase cost, minus what the store pays the courier. Delivered orders are
   // realised; open orders show the profit they will make; cancelled/returned orders count for nothing.
   const dead = (o: OrderRow) => o.status === 'cancelled' || o.status === 'returned';
-  const reportRows = placed.map(o => { const m = orderMoney(o); return { id: o.id, reference: o.reference, name: o.name, source: o.source || 'website', status: o.status, createdAt: o.createdAt.toISOString(), units: m.units, revenue: dead(o) ? 0 : round(m.revenue), profit: dead(o) ? 0 : round(m.profit), unknownCost: !dead(o) && m.unknownCostUnits > 0, realised: o.status === 'delivered' }; });
+  // Profit is after delivery cost. An open order with no courier fee yet is estimated at its zone's rate.
+  const reportRows = placed.map(o => {
+    const open = !dead(o) && o.status !== 'delivered';
+    const estimate = open && o.courierFeeIqd == null ? zoneMap.get(o.governorate)?.rate : undefined;
+    const m = orderMoney(o, estimate);
+    return { id: o.id, reference: o.reference, name: o.name, source: o.source || 'website', status: o.status, createdAt: o.createdAt.toISOString(), units: m.units, revenue: dead(o) ? 0 : round(m.revenue), productProfit: dead(o) ? 0 : round(m.productProfit), deliveryCost: dead(o) ? 0 : round(m.deliveryCost), deliveryEstimated: estimate != null && m.courierFees > 0, freeDelivery: !dead(o) && m.freeDeliveryOrders > 0, profit: dead(o) ? 0 : round(m.profit), unknownCost: !dead(o) && m.unknownCostUnits > 0, realised: o.status === 'delivered' };
+  });
   const srcAgg = new Map<string, { orders: number; active: number; revenue: number; profit: number }>();
   for (const r of reportRows) { const a = srcAgg.get(r.source) ?? { orders: 0, active: 0, revenue: 0, profit: 0 }; a.orders++; if (r.status !== 'cancelled' && r.status !== 'returned') a.active++; a.revenue += r.revenue; a.profit += r.profit; srcAgg.set(r.source, a); }
   const ordersReport = {
@@ -167,6 +173,9 @@ async function computeReports(input: { period?: string; from?: string; to?: stri
     active: reportRows.filter(r => r.status !== 'cancelled' && r.status !== 'returned').length,
     lost: reportRows.filter(r => r.status === 'cancelled' || r.status === 'returned').length,
     revenue: reportRows.reduce((t, r) => t + r.revenue, 0),
+    productProfit: reportRows.reduce((t, r) => t + r.productProfit, 0),
+    deliveryCost: reportRows.reduce((t, r) => t + r.deliveryCost, 0),
+    freeDelivery: reportRows.filter(r => r.freeDelivery).length,
     profit: reportRows.reduce((t, r) => t + r.profit, 0),
     realisedProfit: reportRows.filter(r => r.realised).reduce((t, r) => t + r.profit, 0),
     unknownCost: reportRows.filter(r => r.unknownCost).length,

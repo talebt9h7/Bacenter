@@ -188,3 +188,4 @@ html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .ws-page .wd-pan
 @media screen{
 html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .ws-page .wd-btn.wd-primary{background:#ef7342!important;color:#fff!important;border-color:#ef7342!important}
 }
+html[data-admin-theme=dark]:not(#_d):not(#_e) body .admin-shell .nq-reports .or-dcost{color:#ff8a80!important}
