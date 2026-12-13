@@ -139,7 +139,7 @@ export async function POST(request: NextRequest) {
         try {
           const added = await appendItemsToOrder(tx, target.id, items as OrderItem[]);
           await emptyBag(tx, sessionId);
-          return { orderId: target.id, appended: true as const, order: { reference: added.order.reference, link: trackPath(added.order.reference), paid: added.paidCents, total: added.total, subtotal: added.subtotal, shipping: added.order.shippingCents, discount: added.order.discountCents, codFee: added.order.codFeeCents, addedValue: added.addedValue, currency: 'IQD', phone, email, governorate: zone.nameEn, eta: `${zone.minDays}–${zone.maxDays} business days`, items } };
+          return { orderId: target.id, appended: true as const, order: { reference: added.order.reference, link: trackPath(added.order.reference), paid: added.paidCents, total: added.total, subtotal: added.subtotal, shipping: added.shipping, discount: added.order.discountCents, codFee: added.order.codFeeCents, addedValue: added.addedValue, currency: 'IQD', phone, email, governorate: zone.nameEn, eta: `${zone.minDays}–${zone.maxDays} business days`, items } };
         } catch (error) {
           if (error instanceof Error && error.message === 'INSUFFICIENT_STOCK') throw new CheckoutError('Some items just sold out. Please review your bag.');
           if (error instanceof Error && error.message === 'NOT_APPENDABLE') throw new CheckoutError('This order can no longer take new items (it may have shipped). Please place a new order.');

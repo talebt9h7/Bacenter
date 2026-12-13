@@ -9,6 +9,7 @@ import type { OrderStatus } from './iraq';
 import { reservedForVariant, statusHoldsStock } from './reservations';
 import { accountForMethod, courierFee, gatewayFee, isMoneyAccount, methodAllowed } from './accounts-rules';
 import { defaultCourier, getAccountsSettings } from './accounts';
+import { freeShippingFrom, getSettings } from '@/lib/settings';
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -489,14 +490,17 @@ export async function appendItemsToOrder(tx: Tx, orderId: number, added: OrderIt
   }
   const addedValue = added.reduce((sum, item) => sum + Number(item.unitPrice ?? 0) * item.quantity, 0);
   const subtotal = lines.reduce((sum, item) => sum + Number(item.unitPrice ?? 0) * item.quantity, 0);
-  const total = Math.max(0, subtotal - order.discountCents) + order.shippingCents + order.codFeeCents;
-  const paymentStatus = order.paymentStatus === 'paid' ? 'partial' : order.paymentStatus;
+  // Same free-delivery rule as checkout: once the order's items reach the threshold, delivery becomes free.
+  const freeFrom = freeShippingFrom(await getSettings());
+  const shipping = order.shippingCents > 0 && freeFrom > 0 && subtotal >= freeFrom ? 0 : order.shippingCents;
+  const total = Math.max(0, subtotal - order.discountCents) + shipping + order.codFeeCents;
   // A fully paid order keeps what it already paid on record; only the added items are due on delivery.
   const paidCents = order.paymentStatus === 'paid' ? Math.max(order.paidCents ?? 0, order.totalCents) : (order.paidCents ?? 0);
-  await tx.update(orders).set({ items: lines, subtotalCents: subtotal, totalCents: total, paymentStatus, paidCents, updatedAt: new Date() }).where(eq(orders.id, orderId));
+  const paymentStatus = order.paymentStatus === 'paid' ? (paidCents >= total ? 'paid' : 'partial') : order.paymentStatus;
+  await tx.update(orders).set({ items: lines, subtotalCents: subtotal, shippingCents: shipping, totalCents: total, paymentStatus, paidCents, updatedAt: new Date() }).where(eq(orders.id, orderId));
   if (order.customerId) await tx.update(customers).set({ totalSpent: sql`${customers.totalSpent} + ${addedValue}`, lastOrderAt: new Date(), updatedAt: new Date() }).where(eq(customers.id, order.customerId));
-  await tx.insert(orderEvents).values({ orderId, type: 'note', message: `Customer added ${added.map(i => `${i.quantity} × ${i.name} (${i.color})`).join(', ')} · +${addedValue.toLocaleString('en-US')} IQD · no extra delivery` });
-  return { order, items: lines, subtotal, total, addedValue, paymentStatus, paidCents };
+  await tx.insert(orderEvents).values({ orderId, type: 'note', message: `Customer added ${added.map(i => `${i.quantity} × ${i.name} (${i.color})`).join(', ')} · +${addedValue.toLocaleString('en-US')} IQD · ${shipping < order.shippingCents ? `delivery now free (order reached ${freeFrom.toLocaleString('en-US')} IQD)` : 'no extra delivery'}` });
+  return { order, items: lines, subtotal, total, shipping, addedValue, paymentStatus, paidCents };
 }
 
 export type ReturnedItem = { variantId: number; productId?: string; name: string; color: string; quantity: number; unitPrice: number; image?: string | null; at: string };
