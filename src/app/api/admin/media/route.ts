@@ -25,12 +25,12 @@ export async function DELETE(request: NextRequest) {
   if (!Number.isInteger(id)) return NextResponse.json({ error: 'Invalid media id.' }, { status: 400 });
   const url = `/api/media/${id}`;
   const [variantRows, bannerRows, pageRows, settingRows] = await Promise.all([
-    db.select({ images: productVariants.images }).from(productVariants),
+    db.select({ images: productVariants.images, video: productVariants.video, videoPoster: productVariants.videoPoster }).from(productVariants),
     db.select({ image: banners.image, mobileImage: banners.mobileImage }).from(banners),
     db.select({ image: contentPages.image, sections: contentPages.sections }).from(contentPages),
     db.select({ value: settings.value }).from(settings),
   ]);
-  const used = variantRows.some(r => (r.images ?? []).includes(url)) || bannerRows.some(r => r.image === url || r.mobileImage === url) || pageRows.some(r => r.image === url || JSON.stringify(r.sections ?? []).includes(url)) || settingRows.some(r => JSON.stringify(r.value ?? {}).includes(url));
+  const used = variantRows.some(r => (r.images ?? []).includes(url) || r.videoPoster === url || r.video === `/api/video/${id}`) || bannerRows.some(r => r.image === url || r.mobileImage === url) || pageRows.some(r => r.image === url || JSON.stringify(r.sections ?? []).includes(url)) || settingRows.some(r => JSON.stringify(r.value ?? {}).includes(url));
   if (used) return NextResponse.json({ error: 'This image is currently used by storefront content. Remove its references before deleting it.' }, { status: 409 });
   const deleted = await db.delete(media).where(eq(media.id,id)).returning({ id: media.id });
   if (!deleted.length) return NextResponse.json({ error: 'Media not found.' }, { status: 404 });

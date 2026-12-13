@@ -11,10 +11,12 @@ import { NotReadyError, publishChecklist } from './publish-checklist';
 
 // baseStock is the stock the editor loaded. Saving applies only the difference, so orders
 // placed while the editor was open are not overwritten.
-export type VariantInput = { id?: number; name: string; nameAr?: string; hex: string; stock: number; baseStock?: number; images: string[]; primaryIndex: number; size?: string; sizeAr?: string; priceIqd?: number | null };
+export type VariantInput = { id?: number; name: string; nameAr?: string; hex: string; stock: number; baseStock?: number; images: string[]; primaryIndex: number; video?: string; videoPoster?: string; size?: string; sizeAr?: string; priceIqd?: number | null };
 export type ProductInput = { id: string; name: string; nameAr?: string; subtitle: string; subtitleAr?: string; description: string; descriptionAr?: string; price: number; salePriceIqd: number; wholesalePriceIqd?: number; purchasePriceUsd: number | null; exchangeRate: number; category: string; capacity: string | null; badge: string | null; features: string[]; specifications: string[]; warranty: string; materials: string; storyImages: string[]; dimensions: string; dimensionsImage: string; tags: string[]; published: boolean; colors: VariantInput[]; details?: ProductDetails & { v: 1 } };
 
 const isImage = (value: unknown): value is string => typeof value === 'string' && value.length < 2000 && (/^\/(images|api\/media)\//.test(value) || /^https?:\/\//.test(value));
+/** An uploaded video (/api/video/<id>) or a direct https link to an MP4/WebM file. */
+const isVideo = (value: unknown): value is string => typeof value === 'string' && value.length < 2000 && (/^\/api\/video\/\d+$/.test(value.trim()) || /^https:\/\/\S+\.(mp4|webm)(\?\S*)?$/i.test(value.trim()));
 const cleanList = (value: unknown, max: number) => Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string' && item.trim().length > 0).map(item => item.trim().slice(0, 200)).slice(0, max) : [];
 
 export function validateProductInput(body: unknown): { data?: ProductInput; error?: string } {
@@ -62,7 +64,10 @@ export function validateProductInput(body: unknown): { data?: ProductInput; erro
     const images = Array.isArray(color.images) ? color.images.filter(isImage).slice(0, 12) : [];
     const primaryIndex = Number.isInteger(color.primaryIndex) ? Math.min(Math.max(Number(color.primaryIndex), 0), Math.max(images.length - 1, 0)) : 0;
     const baseStock = Number.isInteger(color.baseStock) && Number(color.baseStock) >= 0 ? Number(color.baseStock) : undefined;
-    colors.push({ id: Number.isInteger(color.id) ? Number(color.id) : undefined, name: colorName, nameAr: colorNameAr, hex, stock, baseStock, images, primaryIndex, size, sizeAr: sizeAr || size, priceIqd: size ? priceIqd : null });
+    // Gallery video: left untouched when an older editor does not send it.
+    const video = color.video === undefined ? undefined : isVideo(color.video) ? String(color.video).trim() : '';
+    const videoPoster = video === undefined ? undefined : video && isImage(color.videoPoster) ? String(color.videoPoster) : '';
+    colors.push({ id: Number.isInteger(color.id) ? Number(color.id) : undefined, name: colorName, nameAr: colorNameAr, hex, stock, baseStock, images, primaryIndex, video, videoPoster, size, sizeAr: sizeAr || size, priceIqd: size ? priceIqd : null });
   }
   // Either every variant has a size or none does.
   if (colors.some(c => c.size) && colors.some(c => !c.size)) return { error: 'Every colour needs a stock for each size.' };
@@ -99,7 +104,7 @@ export async function saveProduct(data: ProductInput, { create = false } = {}) {
     for (const [index, color] of data.colors.entries()) {
       // Stock is never written directly: it goes through the inventory ledger so purchase
       // batches stay consistent with stock and every change is logged as a movement.
-      const record = { productId: data.id, name: color.name, nameAr: color.nameAr || color.name, hex: color.hex, images: color.images, primaryIndex: color.primaryIndex, sortOrder: index, size: color.size || '', sizeAr: color.sizeAr || color.size || '', priceIqd: color.size ? color.priceIqd ?? null : null };
+      const record = { productId: data.id, name: color.name, nameAr: color.nameAr || color.name, hex: color.hex, images: color.images, primaryIndex: color.primaryIndex, sortOrder: index, size: color.size || '', sizeAr: color.sizeAr || color.size || '', priceIqd: color.size ? color.priceIqd ?? null : null, ...(color.video !== undefined ? { video: color.video, videoPoster: color.videoPoster ?? '' } : {}) };
       if (color.id && existingStock.has(color.id)) {
         await tx.update(productVariants).set(record).where(and(eq(productVariants.id, color.id), eq(productVariants.productId, data.id)));
         keepIds.push(color.id);

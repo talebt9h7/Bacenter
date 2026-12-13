@@ -6,7 +6,7 @@ import type { ProductDetails } from './product-details';
  * colour × size (same colour name and photos, different size); `priceIqd` is that size's price
  * (undefined/null = the product price) and `salePriceIqd`/`originalPriceIqd` hold it after promotions.
  */
-export type ProductColor = { id: number; name: string; nameAr: string; hex: string; stock: number; onHand?: number; reserved?: number; images: string[]; primaryIndex: number; size?: string; sizeAr?: string; priceIqd?: number | null; salePriceIqd?: number; originalPriceIqd?: number };
+export type ProductColor = { id: number; name: string; nameAr: string; hex: string; stock: number; onHand?: number; reserved?: number; images: string[]; primaryIndex: number; /** Gallery video (MP4/WebM URL) and its cover image; '' when none. */ video?: string; videoPoster?: string; size?: string; sizeAr?: string; priceIqd?: number | null; salePriceIqd?: number; originalPriceIqd?: number };
 export type Product = {
   id: string; name: string; nameAr: string; subtitle: string; subtitleAr: string; description: string; descriptionAr: string; price: number; salePriceIqd: number; category: string;
   capacity?: string | null; badge?: string | null; features: string[]; specifications?: string[]; warranty?: string; materials?: string; storyImages?: string[]; dimensions: string; dimensionsImage?: string; tags: string[];

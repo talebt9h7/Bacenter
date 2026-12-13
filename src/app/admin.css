@@ -245,3 +245,12 @@ html[dir=rtl] .admin-nav-group.folded .admin-nav-group-head svg{transform:rotate
 html[data-admin-theme=dark] .admin-swatch-remove{background:rgba(255,255,255,.08);color:#ddd}
 .admin-swatch-field{grid-column:1/-1}
 .mo-locked{opacity:.55;pointer-events:none}.mo-locked-note{margin:14px 0 0;padding:10px 12px;border-radius:12px;background:rgba(239,115,66,.1);color:#9a4a1f}html[data-admin-theme=dark] .mo-locked-note{color:#f59a6a}
+.admin-color-video{margin-top:18px;padding:14px 16px;border:1px solid var(--a-line);border-radius:14px;background:rgba(0,0,0,.015)}
+.admin-color-video-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.admin-color-video-head h4{display:flex;align-items:center;gap:7px;margin:0;font-size:14px;font-weight:700}
+.admin-color-video-actions{display:flex;gap:6px;flex-wrap:wrap}
+.admin-color-video .admin-hint{margin:8px 0 0}
+.admin-color-video-body{display:flex;gap:14px;align-items:flex-start;margin-top:12px;flex-wrap:wrap}
+.admin-color-video-body video{width:150px;max-width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:10px;background:#000;display:block}
+.admin-color-video-body .admin-hint{flex:1;min-width:180px;margin:0}
+.admin-color-video-remove{color:#b3261e}

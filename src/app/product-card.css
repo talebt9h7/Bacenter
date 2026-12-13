@@ -436,3 +436,9 @@ html body .product-card .quick-add .qa-icon i{inset-inline-end:auto!important;ri
 html body .product-card .stock-left{margin:3px 0 0;font-size:12px!important;line-height:1.4;color:#6b6b66;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html body .product-card .stock-left b{color:#1f1d1a;font-weight:700;font-variant-numeric:tabular-nums}
 
+/* Product gallery video (second slide): fills the photo frame like a photo, no zoom cursor. */
+html body main.product-page .product-main-image.has-video{background-image:none!important}
+html body main.product-page .product-main-image>video.product-main-video{position:relative;display:block;width:100%;height:100%;object-fit:contain;background:transparent;cursor:default}
+html body main.product-page .product-thumbnails>button.thumb-video{position:relative}
+html body main.product-page .product-thumbnails>button.thumb-video .thumb-play{position:absolute;inset:0;margin:auto;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:rgba(20,20,20,.62);color:#fff;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+html body main.product-page .product-thumbnails>button.thumb-video .thumb-play svg{margin-left:2px}

@@ -26,6 +26,31 @@ import { formatDimensions, formatWarranty, formatWeight, pick, pickList, type Hi
 import { BadgeCheck, Coins, CreditCard as CardIcon, Droplets, Feather, Gift, Hand, KeyRound, Laptop, Lock, Magnet, Nfc, RulerDimensionLine, Smartphone, Zap } from 'lucide-react';
 import { swatch } from '@/lib/swatch';
 
+/** One item of the product gallery: a photo, or the colour's short video (always the second item). */
+type Slide = { kind: 'image'; src: string } | { kind: 'video'; src: string; poster: string };
+function slidesOf(item: ProductColor): Slide[] {
+  const photos = item.images.length ? item.images : [PLACEHOLDER_IMAGE];
+  const list: Slide[] = photos.map(src => ({ kind: 'image', src }));
+  if (item.video) list.splice(Math.min(1, list.length), 0, { kind: 'video', src: item.video, poster: item.videoPoster || photos[0] });
+  return list;
+}
+/** Gallery position of a photo (the video sits at position 1, so later photos move one along). */
+const slideOfPhoto = (item: ProductColor, photo: number) => (item.video && photo >= 1 ? photo + 1 : photo);
+
+/** The gallery video: muted and looping like a moving photo, paused while it is off screen. */
+function GalleryVideo({ src, poster, label }: { src: string; poster: string; label: string }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [still] = useState(() => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  useEffect(() => {
+    const video = ref.current;
+    if (!video || still || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) void video.play().catch(() => undefined); else video.pause(); }, { threshold: 0.25 });
+    observer.observe(video);
+    return () => observer.disconnect();
+  }, [src, still]);
+  return <video ref={ref} key={src} className="product-main-video" src={src} poster={poster} muted loop playsInline autoPlay={!still} controls={still} preload="metadata" aria-label={label} />;
+}
+
 const HIGHLIGHT_ICON_COMPONENTS: Record<HighlightIcon, typeof CardIcon> = { cards: CardIcon, cash: Banknote, coins: Coins, rfid: Nfc, slim: Feather, size: RulerDimensionLine, leather: Layers, handmade: Hand, magnet: Magnet, lock: Lock, key: KeyRound, phone: Smartphone, laptop: Laptop, water: Droplets, weight: Feather, warranty: BadgeCheck, gift: Gift, quick: Zap };
 
 export function ProductDetail({ product, related, initialColor, initialSize, banner, bundles = [], reviews }: { product: Product; related: Product[]; initialColor?: string; initialSize?: string; banner?: ProductPageBanner | null; bundles?: BundleView[]; reviews?: ReviewSummary }) {
@@ -44,15 +69,16 @@ export function ProductDetail({ product, related, initialColor, initialSize, ban
   const [quantity, setQuantity] = useState(1);
   // Key of the main photo that has finished loading; until then a low-res copy shows behind it.
   const [loadedPhoto, setLoadedPhoto] = useState('');
-  const [imageIndex, setImageIndex] = useState(startColor.primaryIndex);
+  const [imageIndex, setImageIndex] = useState(() => slideOfPhoto(startColor, startColor.primaryIndex));
   const [zoom, setZoom] = useState(false);
   const { moneyIqd, money, region, addToCart, busy, settings } = useStore();
   const displayName = language === 'ar' ? (product.nameAr || product.name) : product.name;
   const displaySubtitle = language === 'ar' ? (product.subtitleAr || product.subtitle) : product.subtitle;
   const displayDescription = language === 'ar' ? (product.descriptionAr || product.description) : product.description;
     const t = (label: string) => storeT(label, language);
-  const images = color.images.length ? color.images : [PLACEHOLDER_IMAGE];
-  const safeIndex = Math.min(imageIndex, images.length - 1);
+  const slides = slidesOf(color);
+  const safeIndex = Math.min(imageIndex, slides.length - 1);
+  const slide = slides[safeIndex];
   // Product-page content from the admin editor, in the shopper's language (falls back to the other language).
   const details = product.details;
   const headline = pick(language, details.headline, details.headlineAr);
@@ -87,7 +113,7 @@ export function ProductDetail({ product, related, initialColor, initialSize, ban
     url.hash = `slide-${index}`;
     window.history.replaceState(window.history.state, '', url);
   }
-  function showImage(index: number, count = images.length) {
+  function showImage(index: number, count = slides.length) {
     const next = (index + count) % count;
     setImageIndex(next);
     syncUrl(color, next);
@@ -97,7 +123,7 @@ export function ProductDetail({ product, related, initialColor, initialSize, ban
     selectVariant(sized ? (findVariant(product, picked.name, color.size) ?? picked) : picked);
   }
   function selectVariant(item: ProductColor) {
-    const next = Math.min(safeIndex, Math.max(item.images.length - 1, 0));
+    const next = Math.min(safeIndex, slidesOf(item).length - 1);
     setColor(item);
     setImageIndex(next);
     setQuantity(current => Math.min(current, Math.max(1, Math.min(10, item.stock))));
@@ -107,7 +133,7 @@ export function ProductDetail({ product, related, initialColor, initialSize, ban
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       const match = window.location.hash.match(/^#slide-(\d+)$/);
-      if (match) setImageIndex(Math.min(Number(match[1]), Math.max(startColor.images.length - 1, 0)));
+      if (match) setImageIndex(Math.min(Number(match[1]), slidesOf(startColor).length - 1));
     });
     return () => cancelAnimationFrame(frame);
   }, [startColor]);
@@ -117,12 +143,12 @@ export function ProductDetail({ product, related, initialColor, initialSize, ban
   function onTouchStart(event: React.TouchEvent) { const t0 = event.touches[0]; touchStart.current = { x: t0.clientX, y: t0.clientY }; }
   function onTouchEnd(event: React.TouchEvent) {
     const start = touchStart.current; touchStart.current = null;
-    if (!start || images.length < 2) return;
+    if (!start || slides.length < 2) return;
     const t1 = event.changedTouches[0]; const dx = t1.clientX - start.x; const dy = t1.clientY - start.y;
     if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) showImage(safeIndex + (dx < 0 ? 1 : -1));
   }
   // Same-position photo of every other colour, fetched ahead so switching colour is instant.
-  const neighbourImages = product.colors.filter(item => item.id !== color.id && item.images.length).map(item => item.images[Math.min(safeIndex, item.images.length - 1)]);
+  const neighbourImages = product.colors.filter(item => item.id !== color.id && item.images.length).flatMap(item => { const s = slidesOf(item); const at = s[Math.min(safeIndex, s.length - 1)]; return at.kind === 'image' ? [at.src] : []; });
   // Opened from a product card: the big photo grows out of the card and the details slide up.
   useLayoutEffect(() => {
     const page = mainPhoto.current?.closest('.product-page');
@@ -132,14 +158,14 @@ export function ProductDetail({ product, related, initialColor, initialSize, ban
   return <main className="product-page" dir={language === 'ar' ? 'rtl' : 'ltr'}>
     <div className="product-detail-layout">
       <div className="product-gallery">
-        <div ref={mainPhoto} className="product-main-image" style={loadedPhoto === `${color.id}-${safeIndex}` ? undefined : { backgroundImage: `url("${mediaSrc(images[safeIndex], 640)}")` }} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onKeyDown={event => { if (event.key === 'ArrowRight') showImage(safeIndex + 1); if (event.key === 'ArrowLeft') showImage(safeIndex - 1); }}>
-          <img key={`${color.id}-${safeIndex}`} ref={img => { if (img?.complete && img.naturalWidth > 0 && loadedPhoto !== `${color.id}-${safeIndex}`) setLoadedPhoto(`${color.id}-${safeIndex}`); }} onLoad={() => setLoadedPhoto(`${color.id}-${safeIndex}`)} src={mediaSrc(images[safeIndex], 1280)} srcSet={mediaSrcSet(images[safeIndex], [640, 960, 1280, 1600])} sizes="(max-width: 767px) 100vw, 60vw" fetchPriority="high" alt={`${displayName} in ${displayColorName(color)}, photo ${safeIndex + 1} of ${images.length}`} onClick={() => setZoom(true)} />
+        <div ref={mainPhoto} className={`product-main-image${slide.kind === 'video' ? ' has-video' : ''}`} style={slide.kind === 'video' || loadedPhoto === `${color.id}-${safeIndex}` ? undefined : { backgroundImage: `url("${mediaSrc(slide.src, 640)}")` }} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onKeyDown={event => { if (event.key === 'ArrowRight') showImage(safeIndex + 1); if (event.key === 'ArrowLeft') showImage(safeIndex - 1); }}>
+          {slide.kind === 'video' ? <GalleryVideo src={slide.src} poster={mediaSrc(slide.poster, 1280)} label={`${displayName} — ${displayColorName(color)}, ${language === 'ar' ? 'فيديو' : 'video'}`} /> : <img key={`${color.id}-${safeIndex}`} ref={img => { if (img?.complete && img.naturalWidth > 0 && loadedPhoto !== `${color.id}-${safeIndex}`) setLoadedPhoto(`${color.id}-${safeIndex}`); }} onLoad={() => setLoadedPhoto(`${color.id}-${safeIndex}`)} src={mediaSrc(slide.src, 1280)} srcSet={mediaSrcSet(slide.src, [640, 960, 1280, 1600])} sizes="(max-width: 767px) 100vw, 60vw" fetchPriority="high" alt={`${displayName} in ${displayColorName(color)}, photo ${safeIndex + 1} of ${slides.length}`} onClick={() => setZoom(true)} />}
           {soldOut ? <span className="product-badge sold-out-badge">{t('Sold out')}</span> : product.badge && <span className="product-badge">{product.badge}</span>}
 
         </div>
         {neighbourImages.map(image => <link key={image} rel="prefetch" as="image" href={mediaSrc(image, 1280)} />)}
         <div className="product-thumbnails" aria-label={`${displayColorName(color)} photos`}>
-          {images.map((image, index) => <button key={`${color.id}-${image}-${index}`} className={safeIndex === index ? 'selected' : ''} onClick={() => showImage(index)} aria-label={`${t('Show photo')} ${index + 1}`} aria-pressed={safeIndex === index}><img src={mediaSrc(image, 160)} alt={`${displayColorName(color)} photo ${index + 1}`} /></button>)}
+          {slides.map((item, index) => <button key={`${color.id}-${item.src}-${index}`} className={`${safeIndex === index ? 'selected' : ''}${item.kind === 'video' ? ' thumb-video' : ''}`} onClick={() => showImage(index)} aria-label={item.kind === 'video' ? (language === 'ar' ? 'عرض الفيديو' : 'Play video') : `${t('Show photo')} ${index + 1}`} aria-pressed={safeIndex === index}><img src={mediaSrc(item.kind === 'video' ? item.poster : item.src, 160)} alt={item.kind === 'video' ? '' : `${displayColorName(color)} photo ${index + 1}`} />{item.kind === 'video' && <span className="thumb-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg></span>}</button>)}
         </div>
       </div>
 
@@ -241,7 +267,7 @@ export function ProductDetail({ product, related, initialColor, initialSize, ban
     {related.length > 0 && <><div className="section-heading"><h2>{language === 'ar' ? 'منتجات تكمل اختيارك' : 'In good company'}</h2><Link className="text-link" href="/products/category/all">{t('Explore all')} <ArrowRight size={16} /></Link></div><div className="related-products">{related.map(item => <ProductCard key={item.id} product={item} />)}</div></>}
     {/* Reviews sit at the end of the page, with the form to write one. */}
     {reviews && <LazySection id="reviews" minHeight={reviews.count ? 520 : 260}>{() => <ProductReviews productId={product.id} summary={reviews} />}</LazySection>}
-    {zoom && <Modal title={`${displayName} image`} className="product-zoom-overlay" onClose={() => setZoom(false)}><ModalHeading title={`${displayName} — ${displayColorName(color)}`} onClose={() => setZoom(false)} /><img src={mediaSrc(images[safeIndex], 1600)} alt={`${displayName} in ${displayColorName(color)}, enlarged photo ${safeIndex + 1}`} /></Modal>}
+    {zoom && slide.kind === 'image' && <Modal title={`${displayName} image`} className="product-zoom-overlay" onClose={() => setZoom(false)}><ModalHeading title={`${displayName} — ${displayColorName(color)}`} onClose={() => setZoom(false)} /><img src={mediaSrc(slide.src, 1600)} alt={`${displayName} in ${displayColorName(color)}, enlarged photo ${safeIndex + 1}`} /></Modal>}
     {product.colors.length > 0 && <link rel="prefetch" href={mediaSrc(primaryImage(color), 1280)} />}
   </main>;
 }

@@ -76,6 +76,9 @@ export const productVariants = pgTable('product_variants', {
   sizeAr: text('size_ar').notNull().default(''),
   /** Price of this size in IQD; null = the product price. */
   priceIqd: integer('price_iqd'),
+  /** Optional short product video shown as the second slide of this colour's gallery ('' = none), and its cover image. */
+  video: text('video').notNull().default(''),
+  videoPoster: text('video_poster').notNull().default(''),
 }, (table) => [index('variants_product_idx').on(table.productId)]);
 
 export const inventoryBatches = pgTable('inventory_batches', {
