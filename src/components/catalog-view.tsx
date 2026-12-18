@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, ChevronRight, SlidersHorizontal, X } from 'lucide-react';
 import { categories as builtInCategories } from '@/lib/catalog';
 import { mediaSrc, type Product } from '@/lib/types';
@@ -9,23 +9,37 @@ import { useStore } from './store-provider';
 import { useLanguage } from './language-provider';
 import { storeT } from '@/lib/i18n-store';
 import { swatch } from '@/lib/swatch';
+import { CATALOG_MAX_PRICE, catalogQueryHref, parseCatalogQuery, type CatalogQuery } from '@/lib/catalog-query';
 
 export type CategoryBanner = { title: string; titleAr?: string; subtitle: string | null; subtitleAr?: string | null; image: string; mobileImage: string | null; ctaLabel: string | null; ctaLabelAr?: string | null; href: string; badge: string | null };
-export function CatalogView({ products, title, titleAr, eyebrow, eyebrowAr, description, descriptionAr, category = 'all', searchQuery, categoryBanner, navCategories }: { navCategories?: { id: string; name: string; nameAr: string }[]; products: Product[]; title: string; titleAr?: string; eyebrow?: string; eyebrowAr?: string; description: string; descriptionAr?: string; category?: string; searchQuery?: string; categoryBanner?: CategoryBanner | null }) {
+export function CatalogView({ products, title, titleAr, eyebrow, eyebrowAr, description, descriptionAr, category = 'all', searchQuery, categoryBanner, navCategories, initialQuery }: { initialQuery?: CatalogQuery; navCategories?: { id: string; name: string; nameAr: string }[]; products: Product[]; title: string; titleAr?: string; eyebrow?: string; eyebrowAr?: string; description: string; descriptionAr?: string; category?: string; searchQuery?: string; categoryBanner?: CategoryBanner | null }) {
   // Managed in Admin → Categories (active ones, admin order); built-in list only as a fallback.
   const categories = navCategories ?? builtInCategories;
-  const [showFilters, setShowFilters] = useState(false);
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
-  const [maxPrice, setMaxPrice] = useState(400000);
-  const [color, setColor] = useState('');
-  const [sort, setSort] = useState('featured');
+  // With initialQuery (category pages) the view starts from the link the server rendered, and every change is
+  // written back with replaceState: no extra history entries, no refetch, and the scroll restore is untouched.
+  // On a back navigation the page can come from the router cache with the props of an older link, so the
+  // browser's current link wins; on the first server render both are the same link.
+  const [start] = useState(() => initialQuery && typeof window !== 'undefined' ? parseCatalogQuery(new URLSearchParams(window.location.search)) : initialQuery);
+  const [showFilters, setShowFilters] = useState(start?.filtersOpen ?? false);
+  const [selectedCategories, setSelectedCategories] = useState<string[]>(start?.categories ?? []);
+  const [maxPrice, setMaxPrice] = useState(start?.maxPrice ?? CATALOG_MAX_PRICE);
+  const [color, setColor] = useState(start?.color ?? '');
+  const [sort, setSort] = useState<string>(start?.sort ?? 'featured');
+  const syncUrl = !!initialQuery;
+  const firstSync = useRef(true);
+  useEffect(() => {
+    if (!syncUrl) return;
+    if (firstSync.current) { firstSync.current = false; return; }
+    const href = catalogQueryHref(window.location.href, { sort: sort as CatalogQuery['sort'], categories: selectedCategories, maxPrice, color, filtersOpen: showFilters });
+    if (href !== window.location.pathname + window.location.search + window.location.hash) window.history.replaceState(window.history.state, '', href);
+  }, [syncUrl, sort, selectedCategories, maxPrice, color, showFilters]);
   const { money, moneyIqd } = useStore();
   const { language } = useLanguage();
   const t = (label: string) => storeT(label, language);
   const categoryArabic: Record<string, string> = { all: 'تسوق الكل', backpacks: 'حقائب الظهر', 'crossbody-bags': 'حقائب الكتف والكروس', 'tote-bags': 'حقائب اليد والكتف', wallets: 'المحافظ', 'phone-cases': 'أغطية الهواتف', luggage: 'حقائب السفر', 'work-bags': 'حقائب العمل', accessories: 'إكسسوارات' };
   const displayTitle = language === 'ar' ? (titleAr || title) : title;
   const displayDescription = language === 'ar' ? (descriptionAr || description) : description;
-  function reset() { setSelectedCategories([]); setMaxPrice(400000); setColor(''); }
+  function reset() { setSelectedCategories([]); setMaxPrice(CATALOG_MAX_PRICE); setColor(''); }
   const filtered = useMemo(() => {
     let result = products.filter(p => p.salePriceIqd <= maxPrice && (!selectedCategories.length || selectedCategories.includes(p.category)) && (!color || p.colors.some(c => c.name === color || c.nameAr === color)));
     if (sort === 'price-asc') result = [...result].sort((a, b) => a.salePriceIqd - b.salePriceIqd);

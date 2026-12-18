@@ -5,9 +5,10 @@ import { CatalogView } from '@/components/catalog-view';
 import { getCategories, getCategoryPage } from '@/lib/categories';
 import { getProductsFor } from '@/lib/products';
 import { getActiveBanners, getSettings } from '@/lib/settings';
+import { parseCatalogQuery } from '@/lib/catalog-query';
 
 export const dynamic = 'force-dynamic';
-type Props = { params: Promise<{ category: string }> };
+type Props = { params: Promise<{ category: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 const descriptions: Record<string, string> = {
   all: 'Considered carry goods for all the ways you move. Find your everyday companion, and take it somewhere good.',
   backpacks: 'For workdays, weekends and everything in between. Clever organization, all-day comfort, and a place for everything.',
@@ -50,8 +51,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const image = page.banner?.image || page.image || settings.ogImage;
   return { title: page.title, description: page.description, alternates: url ? { canonical: url } : undefined, openGraph: { title: page.title, description: page.description, url, images: image ? [image] : undefined } };
 }
-export default async function CategoryPage({ params }: Props) {
+export default async function CategoryPage({ params, searchParams }: Props) {
   const { category } = await params;
+  // Sort and filters come from the link, so the first render already matches what the shopper left.
+  const initialQuery = parseCatalogQuery(await searchParams);
   const page = await resolvePage(category);
   if (!page) notFound();
   // The category's own banner (Admin → Categories) comes first; older banners from Admin → Banners still work.
@@ -59,5 +62,5 @@ export default async function CategoryPage({ params }: Props) {
   const banner = page.banner
     ? { title: page.banner.title, titleAr: page.banner.titleAr, subtitle: page.banner.subtitle, subtitleAr: page.banner.subtitleAr, image: page.banner.image, mobileImage: page.banner.mobileImage, ctaLabel: page.banner.cta, ctaLabelAr: page.banner.ctaAr, href: page.banner.href, badge: null }
     : legacy ? { title: legacy.title, titleAr: legacy.title, subtitle: legacy.subtitle ?? '', subtitleAr: legacy.subtitle ?? '', image: legacy.image, mobileImage: legacy.mobileImage, ctaLabel: legacy.ctaLabel ?? '', ctaLabelAr: legacy.ctaLabel ?? '', href: legacy.href, badge: legacy.badge } : null;
-  return <CatalogView navCategories={await getCatalogNav()} products={await getProductsFor(category)} category={category} title={page.title} titleAr={page.titleAr} eyebrow={page.eyebrow} eyebrowAr={page.eyebrowAr} description={page.description} descriptionAr={page.descriptionAr} categoryBanner={banner} />;
+  return <CatalogView initialQuery={initialQuery} navCategories={await getCatalogNav()} products={await getProductsFor(category)} category={category} title={page.title} titleAr={page.titleAr} eyebrow={page.eyebrow} eyebrowAr={page.eyebrowAr} description={page.description} descriptionAr={page.descriptionAr} categoryBanner={banner} />;
 }
