@@ -233,6 +233,47 @@ export const courierSettlements = pgTable('courier_settlements', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
 }, (table) => [index('courier_settlements_courier_idx').on(table.courierId)]);
 
+/** A delivery company's PDF statement, kept line by line beside the settlement it created. */
+export const courierStatements = pgTable('courier_statements', {
+  id: serial('id').primaryKey(),
+  courierId: integer('courier_id').notNull().references(() => couriers.id),
+  settlementId: integer('settlement_id').notNull().references(() => courierSettlements.id, { onDelete: 'cascade' }),
+  statementNo: text('statement_no').notNull(),
+  statementAt: timestamp('statement_at').notNull(),
+  fileName: text('file_name'),
+  grossIqd: integer('gross_iqd').notNull(),
+  feesIqd: integer('fees_iqd').notNull(),
+  netIqd: integer('net_iqd').notNull(),
+  /** The part that belongs to orders from before this system, and where it was recorded. */
+  oldNetIqd: integer('old_net_iqd').notNull().default(0),
+  oldPaymentId: integer('old_payment_id'),
+  oldMovementId: integer('old_movement_id'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (table) => [uniqueIndex('courier_statements_no_idx').on(table.courierId, table.statementNo), index('courier_statements_settlement_idx').on(table.settlementId)]);
+
+export const courierStatementRows = pgTable('courier_statement_rows', {
+  id: serial('id').primaryKey(),
+  statementId: integer('statement_id').notNull().references(() => courierStatements.id, { onDelete: 'cascade' }),
+  serial: integer('serial').notNull(),
+  waybill: text('waybill').notNull(),
+  phone: text('phone').notNull(),
+  governorate: text('governorate').notNull().default(''),
+  rowDate: text('row_date').notNull(),
+  amountIqd: integer('amount_iqd').notNull(),
+  oldAmountIqd: integer('old_amount_iqd'),
+  feeIqd: integer('fee_iqd').notNull(),
+  note: text('note').notNull().default(''),
+  /** 'match' | 'diff' | 'none' | 'old' | 'dup' (see courier-statement.ts). */
+  kind: text('kind').notNull(),
+  reason: text('reason').notNull().default(''),
+  orderId: integer('order_id'),
+  /** The order's fields before this line settled it, so deleting the statement restores them. */
+  orderBefore: jsonb('order_before'),
+  movementId: integer('movement_id'),
+  resolvedAt: timestamp('resolved_at'),
+  resolution: text('resolution'),
+}, (table) => [index('courier_statement_rows_statement_idx').on(table.statementId), index('courier_statement_rows_waybill_idx').on(table.waybill), index('courier_statement_rows_order_idx').on(table.orderId)]);
+
 /** Money moved by hand: opening balances, transfers between accounts, partner withdrawals, deposits. */
 export const moneyMovements = pgTable('money_movements', {
   id: serial('id').primaryKey(),

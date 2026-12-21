@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { db } from '@/db';
-import { courierSettlements, couriers, expenses, moneyMovements, orders, settings, wholesalePayments } from '@/db/schema';
+import { courierSettlements, courierStatementRows, couriers, expenses, moneyMovements, orders, settings, wholesalePayments } from '@/db/schema';
 import { clearMemo } from './memo-cache';
 import { accountNames, awaitsSettlement, courierCharge, courierCollected, isLegacyCodPaid, isMoneyAccount, movementKinds, type MoneyAccount } from './accounts-rules';
 
@@ -121,9 +121,11 @@ export async function loadAccountsOverview() {
 }
 
 // ---------- settlements ----------
+/** An order whose waybill difference is still open is closed from the review list, not by hand. */
+const notInReview = sql`not exists (select 1 from ${courierStatementRows} r where r.order_id = ${orders.id} and r.resolved_at is null)`;
 export async function settlementCandidates(courierId: number) {
-  const rows = await db.select().from(orders).where(and(eq(orders.courierId, courierId), isNull(orders.settlementId), ne(orders.source, 'wholesale'), inArray(orders.status, ['delivered', 'returned']))).orderBy(asc(orders.deliveredAt), asc(orders.id));
-  const legacy = await db.select().from(orders).where(and(eq(orders.courierId, courierId), isNull(orders.settlementId), eq(orders.paymentMethod, 'cod'), eq(orders.paymentStatus, 'paid'), ne(orders.source, 'wholesale'))).orderBy(asc(orders.id));
+  const rows = await db.select().from(orders).where(and(eq(orders.courierId, courierId), isNull(orders.settlementId), ne(orders.source, 'wholesale'), inArray(orders.status, ['delivered', 'returned']), notInReview)).orderBy(asc(orders.deliveredAt), asc(orders.id));
+  const legacy = await db.select().from(orders).where(and(eq(orders.courierId, courierId), isNull(orders.settlementId), eq(orders.paymentMethod, 'cod'), eq(orders.paymentStatus, 'paid'), ne(orders.source, 'wholesale'), notInReview)).orderBy(asc(orders.id));
   const seen = new Set<number>();
   return [...rows, ...legacy].filter(o => (seen.has(o.id) ? false : (seen.add(o.id), true))).map(o => {
     // A legacy paid COD order is settled as an ordinary delivered one.

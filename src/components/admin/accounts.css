@@ -99,3 +99,19 @@
 [dir="rtl"] .acc-kpi strong,[dir="rtl"] .acc-sum strong{text-align:right}
 [dir="rtl"] .acc-courier dd{text-align:left}
 @media (max-width: 640px){.admin-shell .acc-head h1{font-size:22px!important}}
+
+/* PDF statements from the delivery company */
+.stm-seg{margin:4px 0 12px;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.stm-seg button{flex:0 0 auto;white-space:nowrap}
+.stm-scroll{max-height:520px;overflow:auto}
+.stm-counts{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.stm-form{margin-top:16px}
+.stm-more{margin:14px 0}
+.stm-more summary,.stm-manual>summary{cursor:pointer;font-size:13.5px;font-weight:600}
+.stm-manual[open]>summary{margin-bottom:16px}
+.stm-review{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;margin-top:12px}
+.stm-review article{display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:14px;border:1px solid rgba(128,128,128,.22)}
+.stm-review header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px}
+.stm-review p{margin:0;font-size:13px}
+.acc-card>p.acc-muted{margin:0 0 12px}
+.acc-card>.acc-actions{margin-top:14px}

@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import { settlementDetail } from '@/lib/accounts';
+import { statementOf } from '@/lib/courier-statements';
 import { SettlementView } from '@/components/admin/accounts-views';
 import { accountsAccess } from '../../data';
 
@@ -8,8 +9,9 @@ export const dynamic = 'force-dynamic';
 
 export default async function SettlementPage({ params }: { params: Promise<{ id: string }> }) {
   if (!(await accountsAccess())) redirect('/admin');
-  const data = await settlementDetail(Number((await params).id));
+  const id = Number((await params).id);
+  const [data, statement] = await Promise.all([settlementDetail(id), statementOf(id)]);
   if (!data) notFound();
   const s = data.settlement;
-  return <SettlementView data={{ settlement: { id: s.id, expectedIqd: s.expectedIqd, receivedIqd: s.receivedIqd, account: s.account, settledAt: s.settledAt.toISOString(), note: s.note }, courierName: data.courier?.name ?? '', orders: data.orders }} />;
+  return <SettlementView data={{ settlement: { id: s.id, expectedIqd: s.expectedIqd, receivedIqd: s.receivedIqd, account: s.account, settledAt: s.settledAt.toISOString(), note: s.note }, courierName: data.courier?.name ?? '', orders: data.orders, statement }} />;
 }

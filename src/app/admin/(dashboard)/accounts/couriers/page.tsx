@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { listSettlements, settlementCandidates } from '@/lib/accounts';
+import { openRows } from '@/lib/courier-statements';
 import { CouriersView } from '@/components/admin/accounts-views';
 import { accountsAccess, courierDTOs } from '../data';
 
@@ -13,6 +14,6 @@ export default async function CouriersPage({ searchParams }: { searchParams: Pro
   const couriers = await courierDTOs();
   const wanted = Number(courier);
   const selected = couriers.find(c => c.id === wanted)?.id ?? couriers.find(c => c.active)?.id ?? couriers[0]?.id ?? null;
-  const [candidates, settlements] = await Promise.all([selected ? settlementCandidates(selected) : Promise.resolve([]), listSettlements()]);
-  return <CouriersView key={selected ?? 0} couriers={couriers} selected={selected} candidates={candidates} settlements={settlements.map(s => ({ ...s, settledAt: s.settledAt.toISOString() }))} canManage={access.canManage} />;
+  const [candidates, settlements, review] = await Promise.all([selected ? settlementCandidates(selected) : Promise.resolve([]), listSettlements(), selected ? openRows(selected) : Promise.resolve([])]);
+  return <CouriersView key={selected ?? 0} couriers={couriers} selected={selected} candidates={candidates} review={review} settlements={settlements.map(s => ({ ...s, settledAt: s.settledAt.toISOString() }))} canManage={access.canManage} />;
 }

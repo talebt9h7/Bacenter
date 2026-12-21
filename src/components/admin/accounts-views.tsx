@@ -9,6 +9,8 @@ import { api, Modal, useFlash } from './ui';
 import { groupInt } from '@/lib/number-format';
 import { iraqGovernorates } from '@/lib/iraq';
 import { accountNames, movementKinds, paymentMethodNames, type MoneyAccount } from '@/lib/accounts-rules';
+import { StatementLines, StatementReview, StatementUpload } from './courier-statement';
+import type { StatementLine } from '@/lib/courier-statements';
 import './accounts.css';
 
 const n = (v: number) => groupInt(v);
@@ -166,7 +168,7 @@ function SettingsModal({ couriers, settings, onClose }: { couriers: CourierDTO[]
 type Candidate = { id: number; reference: string; name: string; governorate: string; status: string; paymentMethod: string; deliveredAt: string; total: number; collected: number; fee: number; feeMissing: boolean; net: number; legacy: boolean };
 type SettlementRow = { id: number; courierId: number; courierName: string; expectedIqd: number; receivedIqd: number; account: string; settledAt: string; note: string | null; orders: number };
 
-export function CouriersView({ couriers, selected, candidates, settlements, canManage }: { couriers: CourierDTO[]; selected: number | null; candidates: Candidate[]; settlements: SettlementRow[]; canManage: boolean }) {
+export function CouriersView({ couriers, selected, candidates, settlements, review, canManage }: { review: StatementLine[]; couriers: CourierDTO[]; selected: number | null; candidates: Candidate[]; settlements: SettlementRow[]; canManage: boolean }) {
   const root = useRef<HTMLElement>(null);
   useGlassMotion(root, String(selected));
   const router = useRouter();
@@ -189,7 +191,7 @@ export function CouriersView({ couriers, selected, candidates, settlements, canM
     catch (e) { fail(e); } finally { setBusy(false); }
   }
   async function removeSettlement(row: SettlementRow) {
-    if (!window.confirm(`حذف كشف رقم ${row.id}؟ طلباته ترجع «عند شركة التوصيل» والمبلغ ينشال من ${accountNames[row.account as MoneyAccount] ?? row.account}.`)) return;
+    if (!window.confirm(`حذف كشف رقم ${row.id}؟ طلباته ترجع مثل ما جانت قبله والمبلغ ينشال من ${accountNames[row.account as MoneyAccount] ?? row.account}.`)) return;
     try { await api(`/api/admin/accounts/settlements/${row.id}`, { method: 'DELETE' }); success('انحذف الكشف.'); router.refresh(); } catch (e) { fail(e); }
   }
   const go = (id: number) => router.push(`/admin/accounts/couriers?courier=${id}`, { scroll: false });
@@ -200,7 +202,9 @@ export function CouriersView({ couriers, selected, candidates, settlements, canM
     {!couriers.length ? <section className="acc-card"><h2>ابدي بإضافة شركة التوصيل</h2><p className="acc-muted">اكتب اسم الشركة وأجورها. بعدها كل طلب توصيل ينحسب عليها.</p>{canManage && <button className="admin-btn admin-btn-primary" onClick={() => setEditing('new')}><Plus size={15} /> أضف شركة</button>}</section> : <>
       <div className="acc-filters"><div className="acc-seg" role="tablist">{couriers.map(c => <button key={c.id} type="button" className={c.id === selected ? 'is-on' : ''} onClick={() => go(c.id)}>{c.name}{!c.active ? ' (موقوفة)' : ''}</button>)}</div>
         {courier && canManage && <button className="admin-btn admin-btn-ghost admin-btn-sm" onClick={() => setEditing(courier)}><Pencil size={13} /> تعديل الشركة والأجور</button>}</div>
-      {courier && <section className="acc-card">
+      {courier && canManage && <StatementUpload key={courier.id} courier={courier} today={today()} onDone={success} onError={fail} />}
+      <StatementReview rows={review} canManage={canManage} onDone={success} onError={fail} />
+      {courier && <details className="acc-card stm-manual"><summary>تسجيل يدوي بدون PDF ({candidates.length} طلب بعده ما متسوي)</summary>
         <h2><Banknote size={17} /> استلام فلوس من {courier.name} <small>أجور التوصيل: {n(courier.defaultFeeIqd)} · الإرجاع: {n(courier.returnFeeIqd)}</small></h2>
         {!candidates.length ? <p className="acc-muted">ماكو طلبات بانتظار الكشف. كل الطلبات المسلّمة والراجعة لهذه الشركة متسوية.</p> : <>
           <p className="acc-muted">أشّر الطلبات الموجودة بكشف الشركة. المؤشر عليها افتراضياً كل الطلبات اللي انسلمت أو رجعت وبعدها ما تسوت.</p>
@@ -224,7 +228,7 @@ export function CouriersView({ couriers, selected, candidates, settlements, canM
             <div className="admin-field admin-field-full"><button className="admin-btn admin-btn-primary" disabled={busy || !chosen.length || !(receivedNum >= 0)} onClick={() => void settle()}>{busy ? <LoaderCircle size={15} className="spin" /> : <CheckCheck size={15} />} تسجيل الاستلام ({chosen.length} طلب)</button></div>
           </div>}
         </>}
-      </section>}
+      </details>}
       <section className="acc-card"><h2>الكشوفات السابقة</h2>
         {!settlements.length ? <p className="acc-muted">ماكو كشوفات بعد.</p> : <div className="acc-wrap"><table className="acc-table"><thead><tr><th>رقم</th><th>التاريخ</th><th>الشركة</th><th className="num">طلبات</th><th className="num">المتوقع</th><th className="num">المستلم</th><th className="num">الفرق</th><th>دخلت إلى</th><th /></tr></thead><tbody>
           {settlements.map(s => { const diffRow = s.receivedIqd - s.expectedIqd; return <tr key={s.id}><td><Link className="admin-strong-link" href={`/admin/accounts/couriers/${s.id}`}>{s.id}</Link></td><td>{d(s.settledAt)}</td><td>{s.courierName}</td><td className="num">{s.orders}</td><td className="num">{n(s.expectedIqd)}</td><td className="num"><strong>{n(s.receivedIqd)}</strong></td><td className={`num ${diffRow ? 'acc-out' : ''}`}>{diffRow ? n(diffRow) : '—'}</td><td>{accountNames[s.account as MoneyAccount] ?? s.account}{s.note && <><br /><small className="acc-muted">{s.note}</small></>}</td><td>{canManage && <button className="admin-btn admin-btn-danger-ghost admin-btn-sm admin-icon-only" aria-label={`حذف الكشف ${s.id}`} onClick={() => void removeSettlement(s)}><Trash2 size={14} /></button>}</td></tr>; })}
@@ -260,7 +264,7 @@ function CourierModal({ courier, onClose, onSaved }: { courier: CourierDTO | nul
   </Modal>;
 }
 
-export function SettlementView({ data }: { data: { settlement: { id: number; expectedIqd: number; receivedIqd: number; account: string; settledAt: string; note: string | null }; courierName: string; orders: { id: number; reference: string; name: string; governorate: string; status: string; paymentMethod: string; collected: number; fee: number; net: number }[] } }) {
+export function SettlementView({ data }: { data: { settlement: { id: number; expectedIqd: number; receivedIqd: number; account: string; settledAt: string; note: string | null }; courierName: string; orders: { id: number; reference: string; name: string; governorate: string; status: string; paymentMethod: string; collected: number; fee: number; net: number }[]; statement?: { statementNo: string; statementAt: string; gross: number; fees: number; net: number; oldNet: number; rows: StatementLine[] } | null } }) {
   const root = useRef<HTMLElement>(null);
   useGlassMotion(root, String(data.settlement.id));
   const s = data.settlement;
@@ -268,6 +272,8 @@ export function SettlementView({ data }: { data: { settlement: { id: number; exp
     <AccountsTabs />
     <div className="acc-head"><div><Link href="/admin/accounts/couriers" className="admin-link">← شركات التوصيل</Link><h1>كشف رقم {s.id} · {data.courierName}</h1><p>{d(s.settledAt)} · دخلت إلى {accountNames[s.account as MoneyAccount] ?? s.account}{s.note ? ` · ${s.note}` : ''}</p></div><div className="acc-actions"><button className="admin-btn admin-btn-ghost" onClick={() => window.print()}>طباعة</button></div></div>
     <div className="acc-sum"><div><span>طلبات</span><strong>{data.orders.length}</strong></div><div><span>المتوقع</span><strong>{n(s.expectedIqd)}</strong></div><div><span>المستلم</span><strong>{n(s.receivedIqd)}</strong></div><div><span>الفرق</span><strong className={s.receivedIqd - s.expectedIqd ? 'acc-out' : ''}>{n(s.receivedIqd - s.expectedIqd)}</strong></div></div>
+    {data.statement && <section className="acc-card"><h2>كشف الشركة <bdi dir="ltr">{data.statement.statementNo}</bdi> <small>{data.statement.rows.length} وصل · صافي {n(data.statement.net)}{data.statement.oldNet ? ` · سستم قديم ${n(data.statement.oldNet)}` : ''}</small></h2>
+      <StatementLines rows={data.statement.rows.map(r => ({ ...r, order: r.orderId ? { id: r.orderId, reference: r.reference ?? '', name: r.orderName ?? '' } : null }))} /></section>}
     <section className="acc-card"><div className="acc-wrap"><table className="acc-table"><thead><tr><th>الطلب</th><th>الزبون</th><th>المحافظة</th><th>الحالة</th><th className="num">استلموا</th><th className="num">أجور</th><th className="num">الصافي</th></tr></thead><tbody>
       {data.orders.map(o => <tr key={o.id}><td><Link className="admin-strong-link" href={`/admin/orders/${o.id}`}>{o.reference}</Link></td><td>{o.name}</td><td>{govName(o.governorate)}</td><td>{o.status === 'returned' ? 'راجع' : 'مسلّم'} · <small className="acc-muted">{paymentMethodNames[o.paymentMethod] ?? o.paymentMethod}</small></td><td className="num">{n(o.collected)}</td><td className="num">−{n(o.fee)}</td><td className="num"><strong>{n(o.net)}</strong></td></tr>)}
     </tbody><tfoot><tr><td colSpan={4}>المجموع</td><td className="num">{n(data.orders.reduce((a, o) => a + o.collected, 0))}</td><td className="num">−{n(data.orders.reduce((a, o) => a + o.fee, 0))}</td><td className="num">{n(s.expectedIqd)}</td></tr></tfoot></table></div></section>
