@@ -18,5 +18,5 @@ export function parsePromotion(body: Record<string, unknown>) {
   if (Number.isNaN(startsAt.getTime()) || Number.isNaN(endsAt.getTime())) return { error: 'Set when the offer starts and ends.' };
   if (endsAt <= startsAt) return { error: 'The offer must end after it starts.' };
   if (endsAt.getTime() - startsAt.getTime() > 366 * 86_400_000) return { error: 'An offer can run for at most one year.' };
-  return { data: { name: name || nameAr, nameAr: nameAr || name, type, value, scope, categoryIds, productIds, startsAt, endsAt, active: body.active !== false, showCountdown: body.showCountdown !== false, badge: text('badge', 30), badgeAr: text('badgeAr', 30) } };
+  return { data: { name: name || nameAr, nameAr: nameAr || name, type, value, scope, categoryIds, productIds, startsAt, endsAt, active: body.active !== false, showCountdown: body.showCountdown !== false, showOnHome: body.showOnHome !== false, badge: text('badge', 30), badgeAr: text('badgeAr', 30) } };
 }

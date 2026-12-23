@@ -45,5 +45,12 @@ export function priceFrom(product: Pick<Product, 'colors' | 'salePriceIqd' | 'or
   return { min, varies: prices.some(p => p !== min) };
 }
 
+/** Price shown for a product on offer: its cheapest variant, with that variant's regular price. */
+export function offerPricing(product: Pick<Product, 'colors' | 'salePriceIqd' | 'originalPriceIqd'>) {
+  const all = product.colors.length ? product.colors.map(c => variantPricing(product, c)) : [variantPricing(product)];
+  const best = all.reduce((a, b) => (b.price < a.price ? b : a));
+  return { ...best, varies: all.some(v => v.price !== best.price) };
+}
+
 /** "Brown · Large" style label for bags, orders and admin lists. */
 export function variantLabel(color: string, size?: string | null) { return size ? `${color} · ${size}` : color; }

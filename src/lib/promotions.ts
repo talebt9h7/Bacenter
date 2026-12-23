@@ -16,10 +16,10 @@ import type { AppliedPromotion, Product } from './types';
  * when it is active and startsAt ≤ now < endsAt; this is checked on every read, so a sale starts
  * and stops exactly on time even though the list of promotions itself is cached.
  */
-export type PromotionRecord = { id: number; name: string; nameAr: string; type: string; value: number; scope: string; categoryIds: string[]; productIds: string[]; startsAt: string; endsAt: string; active: boolean; showCountdown: boolean; badge: string; badgeAr: string };
+export type PromotionRecord = { id: number; name: string; nameAr: string; type: string; value: number; scope: string; categoryIds: string[]; productIds: string[]; startsAt: string; endsAt: string; active: boolean; showCountdown: boolean; showOnHome: boolean; badge: string; badgeAr: string };
 
 export function serializePromotion(row: typeof promotions.$inferSelect): PromotionRecord {
-  return { id: row.id, name: row.name, nameAr: row.nameAr, type: row.type, value: row.value, scope: row.scope, categoryIds: row.categoryIds ?? [], productIds: row.productIds ?? [], startsAt: row.startsAt.toISOString(), endsAt: row.endsAt.toISOString(), active: row.active, showCountdown: row.showCountdown, badge: row.badge, badgeAr: row.badgeAr };
+  return { id: row.id, name: row.name, nameAr: row.nameAr, type: row.type, value: row.value, scope: row.scope, categoryIds: row.categoryIds ?? [], productIds: row.productIds ?? [], startsAt: row.startsAt.toISOString(), endsAt: row.endsAt.toISOString(), active: row.active, showCountdown: row.showCountdown, showOnHome: row.showOnHome, badge: row.badge, badgeAr: row.badgeAr };
 }
 
 async function loadUpcoming() {
@@ -27,7 +27,7 @@ async function loadUpcoming() {
   const rows = await db.select().from(promotions).where(and(eq(promotions.active, true), gt(promotions.endsAt, new Date())));
   return rows.map(serializePromotion);
 }
-const cachedUpcoming = unstable_cache(loadUpcoming, ['promotions-upcoming-v1'], { revalidate: 60, tags: [CATALOG_TAG] });
+const cachedUpcoming = unstable_cache(loadUpcoming, ['promotions-upcoming-v2'], { revalidate: 60, tags: [CATALOG_TAG] });
 export async function getUpcomingPromotions() {
   // A promotions problem must never take the shop down: fall back to regular prices.
   try { return await cachedUpcoming(); } catch (error) { console.error('Loading promotions failed; showing regular prices', error); return []; }
@@ -42,7 +42,7 @@ export function bestPromotion(product: { id: string; category: string; salePrice
     if (price > 0 && price < product.salePriceIqd && (!best || price < best.price)) best = { price, promo };
   }
   if (!best) return null;
-  const applied: AppliedPromotion = { id: best.promo.id, name: best.promo.name, nameAr: best.promo.nameAr || best.promo.name, badge: best.promo.badge, badgeAr: best.promo.badgeAr || best.promo.badge, endsAt: best.promo.endsAt, showCountdown: best.promo.showCountdown, percentOff: Math.round((1 - best.price / product.salePriceIqd) * 100) };
+  const applied: AppliedPromotion = { id: best.promo.id, name: best.promo.name, nameAr: best.promo.nameAr || best.promo.name, badge: best.promo.badge, badgeAr: best.promo.badgeAr || best.promo.badge, endsAt: best.promo.endsAt, showCountdown: best.promo.showCountdown, showOnHome: best.promo.showOnHome, percentOff: Math.round((1 - best.price / product.salePriceIqd) * 100) };
   return { price: best.price, regular: product.salePriceIqd, promotion: applied };
 }
 

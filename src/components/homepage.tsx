@@ -15,6 +15,7 @@ import { HeroRing } from './hero-ring';
 import { HeroMedia } from './hero-media';
 import type { RingView } from '@/lib/hero-ring';
 import { BundlesSection } from './bundle-card';
+import { OffersSection } from './offers-section';
 import type { BundleView } from '@/lib/bundles';
 import type { HomepageConfig } from '@/lib/settings';
 import type { Category } from '@/lib/categories';
@@ -77,6 +78,8 @@ export function Homepage({ products, heroBanners, highlightBanners, homepage, ca
       </div>)}
       {slides.length > 1 && <div className="hero-bottom"><span className="hero-position">0{slide + 1}<i />0{slides.length}</span><div className="hero-dots">{slides.map((item, index) => <button key={item.key} aria-label={`Show slide ${index + 1}: ${item.cta}`} aria-current={slide === index} className={slide === index ? 'active' : ''} onClick={() => changeSlide(index)} />)}</div><div className="hero-controls"><button aria-label={t(paused ? 'Play slideshow' : 'Pause slideshow')} onClick={() => setPaused(!paused)}>{paused ? <Play size={14} fill="currentColor" /> : <Pause size={14} fill="currentColor" />}</button><button aria-label={t('Previous slide')} onClick={() => changeSlide(slide - 1)}><ChevronLeft size={23} strokeWidth={1.2} /></button><button aria-label={t('Next slide')} onClick={() => changeSlide(slide + 1)}><ChevronRight size={23} strokeWidth={1.2} /></button></div></div>}
     </section>}
+
+    <OffersSection products={products} />
 
     {enabled('responsible') && <BrandStory showName={slides.length > 0} />}
 

@@ -1,0 +1,28 @@
+/* Homepage offers: one product = wide card, several = grid. */
+html body .offers-section .promo-countdown.full{margin-top:12px}
+html body .offers-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+html body .offers-grid>.product-card{width:auto!important;min-width:0!important;max-width:none!important}
+html body .offer-solo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);background:#efe6da;border-radius:22px;overflow:hidden}
+html body .offer-solo-photo{display:block;aspect-ratio:5/4;background:#e6dccd}
+html body .offer-solo-photo img{width:100%;height:100%;object-fit:cover;display:block}
+html body .offer-solo-copy{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:14px;padding:clamp(24px,4vw,64px);text-align:start}
+html body .offer-solo-copy h2{margin:0;font-size:clamp(26px,3vw,40px)!important;line-height:1.25;color:#1d1a17;text-wrap:balance}
+html body .offer-solo-copy h3{margin:0;font-size:20px!important;font-weight:600;color:#5b4f42}
+html body .offer-solo-price{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:0;font-variant-numeric:tabular-nums}
+html body .offer-solo-price b{font-size:30px!important;font-weight:800;color:#1d1a17}
+html body .offer-solo-price s{font-size:18px!important;color:#7d7165}
+html body .offer-solo-save{display:inline-flex;align-items:center;height:32px;padding:0 14px;border-radius:999px;background:#9c3415;color:#fff;font-size:14px!important;font-weight:700}
+html body .offer-solo-cta{display:inline-flex;align-items:center;justify-content:center;min-width:220px;height:52px;margin-top:6px;padding:0 28px;border-radius:999px;background:#1d1a17;color:#fff!important;font-size:15.5px!important;font-weight:700;text-decoration:none;transition:background .15s}
+html body .offer-solo-cta:hover{background:#3a332c}
+@media(max-width:1023px){
+  html body .offers-section{padding-left:var(--page-gutter,22px)!important;padding-right:var(--page-gutter,22px)!important}
+  html body .offers-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:767px){
+  html body .offers-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  html body .offer-solo{grid-template-columns:minmax(0,1fr)}
+  html body .offer-solo-photo{aspect-ratio:1/1}
+  html body .offer-solo-copy{gap:11px;padding:20px 18px 22px}
+  html body .offer-solo-price b{font-size:26px!important}
+  html body .offer-solo-cta{width:100%}
+}

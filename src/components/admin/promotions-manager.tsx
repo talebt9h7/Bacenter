@@ -12,7 +12,7 @@ import { Card, Kpi, PageHero, fmt, iqd } from './dash-ui';
 type ProductOption = { id: string; name: string; nameAr: string; category: string; price: number; image: string; published: boolean };
 type CategoryOption = { id: string; name: string; nameAr: string };
 type Perf = Record<number, { orders: number; units: number; revenue: number; saved: number }>;
-type Draft = { id?: number; name: string; nameAr: string; type: 'percent' | 'amount' | 'price'; value: string; scope: 'all' | 'categories' | 'products'; categoryIds: string[]; productIds: string[]; startMode: 'now' | 'later'; start: string; end: string; active: boolean; showCountdown: boolean; badge: string; badgeAr: string };
+type Draft = { id?: number; name: string; nameAr: string; type: 'percent' | 'amount' | 'price'; value: string; scope: 'all' | 'categories' | 'products'; categoryIds: string[]; productIds: string[]; startMode: 'now' | 'later'; start: string; end: string; active: boolean; showCountdown: boolean; showOnHome: boolean; badge: string; badgeAr: string };
 
 const HOUR = 3_600_000;
 const BAGHDAD = 3 * HOUR;
@@ -21,11 +21,11 @@ const toLocal = (ms: number) => new Date(ms + BAGHDAD).toISOString().slice(0, 16
 const fromLocal = (value: string) => new Date(`${value}:00+03:00`).getTime();
 const DURATIONS: [number, string, string][] = [[6, '6 hours', '6 ساعات'], [12, '12 hours', '12 ساعة'], [24, '1 day', 'يوم'], [48, '2 days', 'يومين'], [72, '3 days', '3 أيام'], [168, '1 week', 'أسبوع'], [336, '2 weeks', 'أسبوعين'], [720, '30 days', '30 يوم']];
 
-function blankDraft(): Draft { const start = Math.ceil(Date.now() / (5 * 60_000)) * 5 * 60_000; return { name: '', nameAr: '', type: 'percent', value: '20', scope: 'all', categoryIds: [], productIds: [], startMode: 'now', start: toLocal(start), end: toLocal(start + 48 * HOUR), active: true, showCountdown: true, badge: '', badgeAr: '' }; }
+function blankDraft(): Draft { const start = Math.ceil(Date.now() / (5 * 60_000)) * 5 * 60_000; return { name: '', nameAr: '', type: 'percent', value: '20', scope: 'all', categoryIds: [], productIds: [], startMode: 'now', start: toLocal(start), end: toLocal(start + 48 * HOUR), active: true, showCountdown: true, showOnHome: true, badge: '', badgeAr: '' }; }
 function draftFrom(p: PromotionRecord, copy = false): Draft {
   const start = copy ? Math.ceil(Date.now() / 300_000) * 300_000 : new Date(p.startsAt).getTime();
   const end = copy ? start + (new Date(p.endsAt).getTime() - new Date(p.startsAt).getTime()) : new Date(p.endsAt).getTime();
-  return { id: copy ? undefined : p.id, name: copy ? `${p.name} (copy)` : p.name, nameAr: copy ? `${p.nameAr} (نسخة)` : p.nameAr, type: p.type as Draft['type'], value: String(p.value), scope: p.scope as Draft['scope'], categoryIds: p.categoryIds, productIds: p.productIds, startMode: 'later', start: toLocal(start), end: toLocal(end), active: copy ? true : p.active, showCountdown: p.showCountdown, badge: p.badge, badgeAr: p.badgeAr };
+  return { id: copy ? undefined : p.id, name: copy ? `${p.name} (copy)` : p.name, nameAr: copy ? `${p.nameAr} (نسخة)` : p.nameAr, type: p.type as Draft['type'], value: String(p.value), scope: p.scope as Draft['scope'], categoryIds: p.categoryIds, productIds: p.productIds, startMode: 'later', start: toLocal(start), end: toLocal(end), active: copy ? true : p.active, showCountdown: p.showCountdown, showOnHome: p.showOnHome, badge: p.badge, badgeAr: p.badgeAr };
 }
 function statusOf(p: PromotionRecord, now: number) {
   if (!p.active) return 'paused';
@@ -63,7 +63,7 @@ export function PromotionsManager({ promotions, products, categories, performanc
   const scopeText = (p: PromotionRecord) => p.scope === 'all' ? tt('Whole store', 'كل المتجر') : p.scope === 'categories' ? p.categoryIds.map(id => { const c = categories.find(x => x.id === id); return c ? (ar ? c.nameAr : c.name) : id; }).join('، ') : tt(`${p.productIds.length} products`, `${p.productIds.length} منتج`);
 
 
-  const payload = (d: Draft) => ({ name: d.name, nameAr: d.nameAr, type: d.type, value: Number(d.value), scope: d.scope, categoryIds: d.categoryIds, productIds: d.productIds, startsAt: new Date(d.startMode === 'now' ? Date.now() : fromLocal(d.start)).toISOString(), endsAt: new Date(fromLocal(d.end)).toISOString(), active: d.active, showCountdown: d.showCountdown, badge: d.badge, badgeAr: d.badgeAr });
+  const payload = (d: Draft) => ({ name: d.name, nameAr: d.nameAr, type: d.type, value: Number(d.value), scope: d.scope, categoryIds: d.categoryIds, productIds: d.productIds, startsAt: new Date(d.startMode === 'now' ? Date.now() : fromLocal(d.start)).toISOString(), endsAt: new Date(fromLocal(d.end)).toISOString(), active: d.active, showCountdown: d.showCountdown, showOnHome: d.showOnHome, badge: d.badge, badgeAr: d.badgeAr });
   const asPayload = (p: PromotionRecord, patch: Partial<PromotionRecord> = {}) => ({ ...p, ...patch });
 
   async function save(d: Draft) {
@@ -199,6 +199,7 @@ function PromotionEditor({ now, draft: initial, products, categories, onClose, o
           <label className="admin-field"><span>{tt('Badge — English (optional)', 'الشارة — إنكليزي (اختياري)')}</span><input value={d.badge} onChange={e => set({ badge: e.target.value })} dir="ltr" maxLength={30} placeholder={d.type === 'percent' ? `${d.value}% off` : 'Special offer'} /></label>
         </div>
         <label className="promo-toggle"><input type="checkbox" checked={d.showCountdown} onChange={e => set({ showCountdown: e.target.checked })} /> {tt('Show a countdown to the end', 'إظهار عدّاد تنازلي لنهاية العرض')}</label>
+        <label className="promo-toggle"><input type="checkbox" checked={d.showOnHome} onChange={e => set({ showOnHome: e.target.checked })} /> {tt('Show on the homepage while it runs', 'إظهار العرض بالصفحة الرئيسية طول مدته')}</label>
         <label className="promo-toggle"><input type="checkbox" checked={d.active} onChange={e => set({ active: e.target.checked })} /> {tt('Offer is switched on', 'العرض مفعّل')}</label>
       </section>
 

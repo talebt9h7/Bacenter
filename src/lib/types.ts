@@ -44,4 +44,4 @@ export function mediaSrcSet(url: string | null | undefined, widths: readonly num
 }
 
 /** A live promotion as shown on the storefront. endsAt is an ISO string. */
-export type AppliedPromotion = { id: number; name: string; nameAr: string; badge: string; badgeAr: string; endsAt: string; showCountdown: boolean; percentOff: number };
+export type AppliedPromotion = { id: number; name: string; nameAr: string; badge: string; badgeAr: string; endsAt: string; showCountdown: boolean; showOnHome?: boolean; percentOff: number };

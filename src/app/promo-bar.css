@@ -13,6 +13,7 @@ html body .promo-bar-close:hover{background:rgba(255,255,255,.1);color:#fff}
 @media(max-width:767px){
   html body .promo-bar-link{padding:7px 40px;gap:2px 10px}
   html body .promo-bar-what,html body .promo-bar-cta{display:none}
+  html body .promo-bar-link.names-product .promo-bar-what{display:inline;font-size:13px!important;color:#fff}
   html body .promo-bar-title{font-size:13px!important}
   html body .promo-bar-clock,html body .promo-bar-clock i{font-size:12.5px!important}
   html body .promo-bar-ends{display:none}

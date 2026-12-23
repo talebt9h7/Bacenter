@@ -340,6 +340,7 @@ export const promotions = pgTable('promotions', {
   endsAt: timestamp('ends_at').notNull(),
   active: boolean('active').notNull().default(true),
   showCountdown: boolean('show_countdown').notNull().default(true),
+  showOnHome: boolean('show_on_home').notNull().default(true),
   badge: text('badge').notNull().default(''),
   badgeAr: text('badge_ar').notNull().default(''),
   createdAt: timestamp('created_at').defaultNow().notNull(),

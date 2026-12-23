@@ -23,6 +23,7 @@ import './bag-sheet.css';
 import './checkout-steps.css';
 import './product-buy.css';
 import './promo-bar.css';
+import './offers-section.css';
 import './home-grid.css';
 
 export async function generateMetadata(): Promise<Metadata> {
