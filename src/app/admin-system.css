@@ -196,6 +196,7 @@ html[lang]:not(#_a):not(#_b) body .admin-shell{
   .cmdk-input input:not(#_c){border:0!important;box-shadow:none!important;outline:0!important;background:none!important}
   .admin-field:has(>input[type=checkbox]){flex-direction:row!important;display:flex!important;align-items:center;gap:9px;>input{order:-1;width:18px;height:18px;min-height:0;flex:none}}
   .nq-box :is(strong,b){font-size:18px!important;white-space:nowrap!important}
+  :is(td,.or-table td) .admin-strong-link,.or-table td>a{white-space:nowrap}
   .admin-row-links{display:flex;gap:6px;white-space:nowrap}
   td>small:only-child{white-space:nowrap}
   .dash-hero-actions{display:flex;flex:none;max-width:100%;flex-wrap:wrap;gap:8px;align-items:center}
@@ -257,6 +258,26 @@ html[lang]:not(#_a):not(#_b) body .admin-shell{
   .media-actions{display:flex;gap:4px;margin-top:4px;margin-inline-start:-8px}
   .media-empty{display:grid;justify-items:center;gap:8px;padding:56px 16px;text-align:center;color:var(--s-mute)}
   .media-more{display:flex;justify-content:center;margin-top:18px}
+
+  /* ---------- reports: section order, profit statement, where the money is ---------- */
+  .nq-jump{position:sticky;top:0;z-index:5;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 calc(var(--s-gap,16px)*-.25) 16px;padding:8px 4px;background:var(--s-bg);
+    a{flex:none;padding:7px 14px;border-radius:var(--s-r-full);border:1px solid var(--s-line);background:var(--s-card);color:var(--s-ink)!important;font-size:13px!important;text-decoration:none;white-space:nowrap}
+    a:hover{border-color:var(--s-accent);color:var(--s-accent-ink)!important}}
+  .nq-section{scroll-margin-top:64px;margin:32px 0 14px!important;h2{margin:0;font-size:18px!important;font-weight:700;color:var(--s-ink)!important}p{margin:2px 0 0!important;font-size:13px!important;color:var(--s-mute)!important}}
+  #r-summary{scroll-margin-top:64px}
+  .nq-stat-value:not(.big){font-size:19px!important;white-space:nowrap!important;letter-spacing:-.01em;small{font-size:13px!important}}
+  .nq-section>.or-card{margin:0!important}
+  .nq-basis{margin:12px 0 0!important;font-size:13px!important;color:var(--s-mute)!important}
+  .nq-statement{display:grid;margin:0;>div{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--s-line)}>div:last-child{border-bottom:0}
+    dt{color:var(--s-ink)!important;font-size:14px!important;small{display:block;font-size:12px!important;color:var(--s-mute)!important}}
+    dd{flex:none;margin:0;font-size:15px!important;font-weight:600;color:var(--s-ink)!important;font-variant-numeric:tabular-nums}
+    .minus dd{color:var(--s-mute)!important}
+    .sum :is(dt,dd){font-weight:700}
+    .result{margin-top:6px;padding:12px 14px!important;border:0!important;border-radius:var(--s-r-md);background:var(--s-accent-soft);dt{font-weight:700}dd{font-size:18px!important;font-weight:700;color:var(--s-accent-ink)!important}}}
+  .nq-dot{display:inline-block;width:10px;height:10px;margin-inline-end:8px;border-radius:50%}
+  .nq-split{display:flex;gap:2px;height:14px;margin-bottom:10px;border-radius:var(--s-r-full);overflow:hidden;i{flex:0 1 0;min-width:4px}}
+  .nq-warn{display:flex;gap:8px;align-items:flex-start;margin:12px 0 0!important;padding:10px 12px;border-radius:var(--s-r-md);background:var(--s-warn-soft);color:var(--s-ink)!important;font-size:13px!important;svg{flex:none;margin-top:3px;color:var(--s-warn)}}
+  .nq-stats.three{grid-template-columns:repeat(3,minmax(0,1fr))!important;margin-top:16px}
 
   /* ---------- notices ---------- */
   .admin-alert{display:flex;align-items:center;gap:8px;padding:12px 14px!important;border:0!important;border-radius:var(--s-r-md)!important;font-size:14px!important;background:var(--s-well)!important;color:var(--s-ink)!important}

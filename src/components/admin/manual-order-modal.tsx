@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { courierFee } from '@/lib/accounts-rules';
 import { ProfitBox } from './profit-box';
 import { estimateProfit, type CostLayer } from '@/lib/profit-estimate';
 import { useRouter } from 'next/navigation';
@@ -48,6 +49,10 @@ export function ManualOrderModal({ catalog, costLayers, couriers = [], defaultCo
   const { flash, fail } = useFlash();
   const addLine = (row: CatalogRow) => { if (lines.some(x => x.variantId === row.variantId)) { setLines(v => v.map(x => (x.variantId === row.variantId ? { ...x, quantity: Math.min(x.stock, x.quantity + 1) } : x))); return; } setLines(v => [...v, { ...row, stock: row.stock + (held.get(row.variantId) ?? 0), quantity: 1, unitPrice: row.salePriceIqd }]); };
   const subtotal = lines.reduce((s, x) => s + x.unitPrice * x.quantity, 0), safeDiscount = Math.min(Math.max(0, Number(discount) || 0), subtotal), delivery = fulfillment === 'pickup' ? 0 : shipping === '' ? (zoneRates[governorate] ?? null) : Math.max(0, Number(shipping) || 0), total = Math.max(0, subtotal - safeDiscount) + (delivery ?? 0);
+  // What the store covers of the courier's fee (free delivery); it comes off the profit, as in the reports.
+  const chosenCourier = couriers.find(c => String(c.id) === courierId);
+  const courierCharge = fulfillment !== 'courier' || isWholesale ? 0 : order?.courierFeeIqd ?? courierFee(chosenCourier, governorate) ?? 0;
+  const deliveryOnStore = delivery == null ? 0 : Math.max(0, courierCharge - delivery);
   // A delivered order's products are final (stock, cost and profit are settled); its other details can still change.
   const itemsLocked = !!order && order.status === 'delivered';
   async function save() {
@@ -136,7 +141,7 @@ export function ManualOrderModal({ catalog, costLayers, couriers = [], defaultCo
       <div className="mo-total"><span>{L('الإجمالي', 'Total')}</span><strong>{iqd(total)}</strong></div>
       <p className="mo-pay">{paymentMethod === 'cod' ? L('الزبون يدفعها لمندوب شركة التوصيل.', 'Collected by the courier.') : paymentMethod === 'cash' ? L('نقد بالمحل.', 'Cash in the shop.') : paymentMethod === 'bank_transfer' ? L('تحويل ماستر.', 'Master transfer.') : L('دفع إلكتروني.', 'Electronic payment.')}</p>
     </section>
-    {costLayers && <ProfitBox p={estimateProfit(lines, costLayers, safeDiscount)} onMaxDiscount={v => setDiscount(String(v))} />}
+    {costLayers && <ProfitBox p={estimateProfit(lines, costLayers, safeDiscount)} deliveryCost={deliveryOnStore} onMaxDiscount={v => setDiscount(String(v))} />}
     <div className="admin-modal-actions">
       <button className="admin-btn admin-btn-ghost" onClick={onClose}>{L('إلغاء', 'Cancel')}</button>
       <button className="admin-btn admin-btn-primary" disabled={busy || !name || !phone || (fulfillment === 'courier' && !isWholesale && address.trim().length < 3) || !lines.length} onClick={() => void submit()}>{busy ? <LoaderCircle size={15} className="spin" /> : <Save size={15} />} {editing ? L('حفظ التعديلات', 'Save changes') : L('إنشاء الطلب', 'Create order')}</button>

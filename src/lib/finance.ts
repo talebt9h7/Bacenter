@@ -15,12 +15,14 @@
  *                      max(0, courier fee − delivery charged). The courier keeps the whole delivery
  *                      charge, so delivery never adds profit; it only costs when the store covers it
  *                      (free delivery, or a fee lower than the courier's).
- * - Profit           = product profit − delivery cost (what every page shows as the order's profit).
+ * - Gateway fee      = what Al Qaseh keeps from an electronic payment. A selling cost, like delivery.
+ * - Profit           = product profit − delivery cost − gateway fee (what every page shows as the order's profit).
+ * - Net profit       = profit − operating expenses of the period.
  * Revenue and profit are recognised on delivery (see report-period.ts).
  */
 
 export type MoneyItem = { productId?: string; variantId?: number; name?: string; color?: string; quantity?: number; unitPrice?: number; purchaseCostCents?: number | null };
-export type MoneyOrder = { items: unknown; discountCents?: number | null; shippingCents?: number | null; codFeeCents?: number | null; totalCents?: number | null; courierFeeIqd?: number | null; fulfillment?: string | null };
+export type MoneyOrder = { items: unknown; discountCents?: number | null; shippingCents?: number | null; codFeeCents?: number | null; totalCents?: number | null; courierFeeIqd?: number | null; fulfillment?: string | null; gatewayFeeIqd?: number | null };
 
 const num = (value: unknown) => { const n = Number(value); return Number.isFinite(n) ? n : 0; };
 export const itemsOf = (order: { items: unknown }) => (Array.isArray(order.items) ? order.items : []) as MoneyItem[];
@@ -45,7 +47,7 @@ export type MoneySummary = {
   orders: number; units: number; grossSales: number; discounts: number; revenue: number;
   shipping: number; codFees: number; collected: number;
   cogs: number; knownCostRevenue: number; knownCostUnits: number; unknownCostRevenue: number; unknownCostUnits: number;
-  productProfit: number; courierFees: number; deliveryCost: number; freeDeliveryOrders: number; missingCourierFee: number;
+  productProfit: number; courierFees: number; deliveryCost: number; gatewayFees: number; freeDeliveryOrders: number; missingCourierFee: number;
   profit: number; margin: number; averageOrder: number;
 };
 
@@ -70,22 +72,23 @@ export function orderMoney(order: MoneyOrder, courierFeeFallback?: number): Mone
   const cogs = known.reduce((total, line) => total + (line.cost ?? 0), 0);
   const productProfit = knownCostRevenue - cogs;
   const delivery = deliveryMoney(order, courierFeeFallback);
-  const profit = productProfit - delivery.cost;
+  const gatewayFees = Math.max(0, num(order.gatewayFeeIqd));
+  const profit = productProfit - delivery.cost - gatewayFees;
   return {
     orders: 1, units: sum(line => line.units), grossSales: sum(line => line.gross), discounts: sum(line => line.discount), revenue,
     shipping: num(order.shippingCents), codFees: num(order.codFeeCents), collected: num(order.totalCents),
-    cogs, productProfit, courierFees: delivery.fee, deliveryCost: delivery.cost, freeDeliveryOrders: delivery.free ? 1 : 0, missingCourierFee: delivery.missing ? 1 : 0, knownCostRevenue, knownCostUnits: known.reduce((total, line) => total + line.units, 0),
+    cogs, productProfit, courierFees: delivery.fee, deliveryCost: delivery.cost, gatewayFees, freeDeliveryOrders: delivery.free ? 1 : 0, missingCourierFee: delivery.missing ? 1 : 0, knownCostRevenue, knownCostUnits: known.reduce((total, line) => total + line.units, 0),
     unknownCostRevenue: revenue - knownCostRevenue, unknownCostUnits: lines.filter(line => line.cost == null).reduce((total, line) => total + line.units, 0),
     profit, margin: knownCostRevenue ? profit / knownCostRevenue : 0, averageOrder: revenue,
   };
 }
 
-const EMPTY: MoneySummary = { orders: 0, units: 0, grossSales: 0, discounts: 0, revenue: 0, shipping: 0, codFees: 0, collected: 0, cogs: 0, productProfit: 0, courierFees: 0, deliveryCost: 0, freeDeliveryOrders: 0, missingCourierFee: 0, knownCostRevenue: 0, knownCostUnits: 0, unknownCostRevenue: 0, unknownCostUnits: 0, profit: 0, margin: 0, averageOrder: 0 };
+const EMPTY: MoneySummary = { orders: 0, units: 0, grossSales: 0, discounts: 0, revenue: 0, shipping: 0, codFees: 0, collected: 0, cogs: 0, productProfit: 0, courierFees: 0, deliveryCost: 0, gatewayFees: 0, freeDeliveryOrders: 0, missingCourierFee: 0, knownCostRevenue: 0, knownCostUnits: 0, unknownCostRevenue: 0, unknownCostUnits: 0, profit: 0, margin: 0, averageOrder: 0 };
 
 export function summarize(orders: MoneyOrder[]): MoneySummary {
   const total = orders.reduce<MoneySummary>((acc, order) => {
     const m = orderMoney(order);
-    return { ...acc, orders: acc.orders + 1, units: acc.units + m.units, grossSales: acc.grossSales + m.grossSales, discounts: acc.discounts + m.discounts, revenue: acc.revenue + m.revenue, shipping: acc.shipping + m.shipping, codFees: acc.codFees + m.codFees, collected: acc.collected + m.collected, cogs: acc.cogs + m.cogs, knownCostRevenue: acc.knownCostRevenue + m.knownCostRevenue, knownCostUnits: acc.knownCostUnits + m.knownCostUnits, unknownCostRevenue: acc.unknownCostRevenue + m.unknownCostRevenue, unknownCostUnits: acc.unknownCostUnits + m.unknownCostUnits, productProfit: acc.productProfit + m.productProfit, courierFees: acc.courierFees + m.courierFees, deliveryCost: acc.deliveryCost + m.deliveryCost, freeDeliveryOrders: acc.freeDeliveryOrders + m.freeDeliveryOrders, missingCourierFee: acc.missingCourierFee + m.missingCourierFee, profit: acc.profit + m.profit };
+    return { ...acc, orders: acc.orders + 1, units: acc.units + m.units, grossSales: acc.grossSales + m.grossSales, discounts: acc.discounts + m.discounts, revenue: acc.revenue + m.revenue, shipping: acc.shipping + m.shipping, codFees: acc.codFees + m.codFees, collected: acc.collected + m.collected, cogs: acc.cogs + m.cogs, knownCostRevenue: acc.knownCostRevenue + m.knownCostRevenue, knownCostUnits: acc.knownCostUnits + m.knownCostUnits, unknownCostRevenue: acc.unknownCostRevenue + m.unknownCostRevenue, unknownCostUnits: acc.unknownCostUnits + m.unknownCostUnits, productProfit: acc.productProfit + m.productProfit, courierFees: acc.courierFees + m.courierFees, deliveryCost: acc.deliveryCost + m.deliveryCost, gatewayFees: acc.gatewayFees + m.gatewayFees, freeDeliveryOrders: acc.freeDeliveryOrders + m.freeDeliveryOrders, missingCourierFee: acc.missingCourierFee + m.missingCourierFee, profit: acc.profit + m.profit };
   }, { ...EMPTY });
   // Totals are rounded once, at the end, so proportional discount shares don't drift.
   for (const key of ['grossSales', 'discounts', 'revenue', 'cogs', 'knownCostRevenue', 'unknownCostRevenue', 'productProfit', 'profit'] as const) total[key] = Math.round(total[key]);

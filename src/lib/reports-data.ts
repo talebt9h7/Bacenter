@@ -1,9 +1,11 @@
-import { paymentSummary, paymentMethodSummary } from './payment-summary';
+import { collectionSummary } from './collection';
+import { defaultCourier, listCouriers } from './accounts';
+import { courierFee } from './accounts-rules';
 import { memo } from './memo-cache';
 import { variantNameSql, variantNameArSql } from '@/lib/variant-sql';
-import { and, desc, gte, lte } from 'drizzle-orm';
+import { and, asc, desc, gte, inArray, isNotNull, isNull, lte } from 'drizzle-orm';
 import { db } from '@/db';
-import { customers, expenses, inventoryBatches, inventoryMovements, orders, productVariants, products, shippingZones } from '@/db/schema';
+import { courierStatementRows, customers, expenses, inventoryBatches, inventoryMovements, orders, productVariants, products, shippingZones } from '@/db/schema';
 import { getSettings } from './settings';
 import { reservedByVariant } from './reservations';
 import { inventoryValuation, lineMoney, orderMoney, summarize } from './finance';
@@ -34,7 +36,7 @@ async function computeReports(input: { period?: string; from?: string; to?: stri
   const velocityFrom = new Date(now.getTime() - 30 * DAY);
   const windowFrom = new Date(Math.min(prev.from.getTime(), velocityFrom.getTime()));
 
-  const [settings, windowOrders, productRows, variantRows, batchRows, reserved, customerRows, zones, expenseRows, movementRows, paymentTotals, paymentMethods] = await Promise.all([
+  const [settings, windowOrders, productRows, variantRows, batchRows, reserved, customerRows, zones, expenseRows, movementRows, openDifferences, waitingRows, courierRows, usualCourier] = await Promise.all([
     getSettings(),
     db.select().from(orders).where(ordersTouchingRange(windowFrom, to)).orderBy(desc(orders.createdAt)).limit(30000),
     db.select({ id: products.id, name: products.name, nameAr: products.nameAr, category: products.category, salePriceIqd: products.salePriceIqd, published: products.published }).from(products),
@@ -45,8 +47,12 @@ async function computeReports(input: { period?: string; from?: string; to?: stri
     db.select({ code: shippingZones.code, nameEn: shippingZones.nameEn, nameAr: shippingZones.nameAr, rate: shippingZones.rate, minDays: shippingZones.minDays, maxDays: shippingZones.maxDays, enabled: shippingZones.enabled }).from(shippingZones),
     db.select({ amountIqd: expenses.amountIqd, expenseDate: expenses.expenseDate, category: expenses.category }).from(expenses).where(and(gte(expenses.expenseDate, prev.from), lte(expenses.expenseDate, to))),
     db.select({ variantId: inventoryMovements.variantId, delta: inventoryMovements.delta, reason: inventoryMovements.reason, createdAt: inventoryMovements.createdAt }).from(inventoryMovements).where(and(gte(inventoryMovements.createdAt, from), lte(inventoryMovements.createdAt, to))),
-    paymentSummary(from, to),
-    paymentMethodSummary(from, to),
+    // Orders whose courier statement line differs and still waits for the owner's decision.
+    db.select({ orderId: courierStatementRows.orderId }).from(courierStatementRows).where(and(isNotNull(courierStatementRows.orderId), isNull(courierStatementRows.resolvedAt))),
+    // Late orders are late whatever period is on screen.
+    db.select().from(orders).where(and(inArray(orders.status, ['pending', 'confirmed', 'processing']), lte(orders.createdAt, new Date(now.getTime() - 2 * DAY)))).orderBy(asc(orders.createdAt)).limit(200),
+    listCouriers(),
+    defaultCourier(),
   ]);
 
   const productMap = new Map(productRows.map(p => [p.id, p]));
@@ -59,6 +65,7 @@ async function computeReports(input: { period?: string; from?: string; to?: stri
   const placed = windowOrders.filter(o => isPlacedIn(o, from, to));
   const placedPrev = windowOrders.filter(o => isPlacedIn(o, prev.from, prev.to));
   const money = summarize(delivered), moneyPrev = summarize(deliveredPrev);
+  const collection = collectionSummary(delivered, new Set(openDifferences.map(r => r.orderId!)));
   const expenseNow = expenseRows.filter(e => e.expenseDate >= from && e.expenseDate <= to);
   const expenseTotal = expenseNow.reduce((s, e) => s + e.amountIqd, 0);
   const expensePrev = expenseRows.filter(e => e.expenseDate >= prev.from && e.expenseDate <= prev.to).reduce((s, e) => s + e.amountIqd, 0);
@@ -106,7 +113,10 @@ async function computeReports(input: { period?: string; from?: string; to?: stri
       map.set(k, a);
     }
   }
-  for (const o of placed.filter(x => x.status === 'returned')) for (const item of itemsOf(o)) { const a = productAgg.get(item.productId || item.name || 'unknown'); if (a) a.returnedUnits += Number(item.quantity || 0); }
+  // Units handed back: whole returned orders, and the pieces refused at the door on delivered ones.
+  const handedBack = (item: { productId?: string; name?: string; quantity?: number }) => { const id = item.productId || item.name || 'unknown'; const a = productAgg.get(id) ?? newAgg(); a.returnedUnits += Number(item.quantity || 0); productAgg.set(id, a); };
+  for (const o of placed) if (o.status === 'returned') itemsOf(o).forEach(handedBack);
+  for (const o of delivered) if (Array.isArray(o.returnedItems)) (o.returnedItems as { productId?: string; name?: string; quantity?: number }[]).forEach(handedBack);
   // Units sold in the last 30 days (confirmed or later) drive days-of-cover.
   const velocity = new Map<number, number>();
   for (const o of windowOrders) {
@@ -132,7 +142,7 @@ async function computeReports(input: { period?: string; from?: string; to?: stri
 
   // ---- customers ----
   const buyerAgg = new Map<string, { name: string; phone: string; governorate: string; orders: number; revenue: number; delivered: number; cancelled: number; last: number }>();
-  for (const o of placed) { const r = buyerAgg.get(o.phone) ?? { name: o.name, phone: o.phone, governorate: o.governorate, orders: 0, revenue: 0, delivered: 0, cancelled: 0, last: 0 }; r.orders++; if (o.status !== 'cancelled') r.revenue += orderMoney(o).revenue; if (o.status === 'delivered') r.delivered++; if (o.status === 'cancelled') r.cancelled++; r.last = Math.max(r.last, o.createdAt.getTime()); buyerAgg.set(o.phone, r); }
+  for (const o of placed) { const r = buyerAgg.get(o.phone) ?? { name: o.name, phone: o.phone, governorate: o.governorate, orders: 0, revenue: 0, delivered: 0, cancelled: 0, last: 0 }; r.orders++; if (o.status !== 'cancelled' && o.status !== 'returned') r.revenue += orderMoney(o).revenue; if (o.status === 'delivered') r.delivered++; if (o.status === 'cancelled') r.cancelled++; r.last = Math.max(r.last, o.createdAt.getTime()); buyerAgg.set(o.phone, r); }
   const phonesBefore = new Set(windowOrders.filter(o => o.createdAt < from && o.status !== 'cancelled').map(o => o.phone));
   const buyers = [...buyerAgg.values()];
   const returningBuyers = buyers.filter(b => phonesBefore.has(b.phone) || b.orders > 1);
@@ -152,29 +162,32 @@ async function computeReports(input: { period?: string; from?: string; to?: stri
   ];
   const deliveryHours = delivered.filter(o => o.deliveredAt).map(o => (o.deliveredAt!.getTime() - o.createdAt.getTime()) / 3600_000).filter(h => h >= 0);
   const avgDeliveryDays = deliveryHours.length ? deliveryHours.reduce((s, h) => s + h, 0) / deliveryHours.length / 24 : 0;
-  const deliveredList = delivered.slice(0, 300).map(o => { const m = orderMoney(o); return { id: o.id, reference: o.reference, name: o.name, phone: o.phone, source: o.source, governorate: o.governorate, revenue: round(m.revenue), discount: round(m.discounts), cogs: round(m.cogs), profit: round(m.profit), unknownCost: m.unknownCostUnits > 0, shipping: o.shippingCents, total: o.totalCents, units: m.units, deliveredAt: recognizedAt(o).toISOString(), createdAt: o.createdAt.toISOString() }; });
+  const deliveredList = [...delivered].sort((a, b) => recognizedAt(b).getTime() - recognizedAt(a).getTime()).slice(0, 1000).map(o => { const m = orderMoney(o); return { id: o.id, reference: o.reference, name: o.name, phone: o.phone, source: o.source, governorate: o.governorate, revenue: round(m.revenue), discount: round(m.discounts), cogs: round(m.cogs), profit: round(m.profit), unknownCost: m.unknownCostUnits > 0, shipping: o.shippingCents, total: o.totalCents, units: m.units, deliveredAt: recognizedAt(o).toISOString(), createdAt: o.createdAt.toISOString() }; });
   const ordersList = placed.slice(0, 250).map(o => { const m = orderMoney(o); return { id: o.id, reference: o.reference, name: o.name, phone: o.phone, source: o.source, status: o.status, governorate: o.governorate, revenue: round(m.revenue), profit: o.status === 'delivered' ? round(m.profit) : null, shipping: o.shippingCents, total: o.totalCents, units: m.units, createdAt: o.createdAt.toISOString() }; });
 
   // ---- orders report: every order placed in the range, its source and its profit ----
   // Profit = items after discount minus purchase cost, minus what the store pays the courier. Delivered orders are
   // realised; open orders show the profit they will make; cancelled/returned orders count for nothing.
   const dead = (o: OrderRow) => o.status === 'cancelled' || o.status === 'returned';
-  // Profit is after delivery cost. An open order with no courier fee yet is estimated at its zone's rate.
+  // Profit is after delivery cost. An open order with no courier fee yet is estimated at what its delivery company charges there.
   const reportRows = placed.map(o => {
     const open = !dead(o) && o.status !== 'delivered';
-    const estimate = open && o.courierFeeIqd == null ? zoneMap.get(o.governorate)?.rate : undefined;
+    const estimate = open && o.courierFeeIqd == null ? courierFee(courierRows.find(c => c.id === o.courierId) ?? usualCourier, o.governorate) ?? zoneMap.get(o.governorate)?.rate : undefined;
     const m = orderMoney(o, estimate);
-    return { id: o.id, reference: o.reference, name: o.name, source: o.source || 'website', status: o.status, createdAt: o.createdAt.toISOString(), units: m.units, revenue: dead(o) ? 0 : round(m.revenue), productProfit: dead(o) ? 0 : round(m.productProfit), deliveryCost: dead(o) ? 0 : round(m.deliveryCost), deliveryEstimated: estimate != null && m.courierFees > 0, freeDelivery: !dead(o) && m.freeDeliveryOrders > 0, profit: dead(o) ? 0 : round(m.profit), unknownCost: !dead(o) && m.unknownCostUnits > 0, realised: o.status === 'delivered' };
+    return { id: o.id, reference: o.reference, name: o.name, source: o.source || 'website', status: o.status, createdAt: o.createdAt.toISOString(), units: m.units, revenue: dead(o) ? 0 : round(m.revenue), productProfit: dead(o) ? 0 : round(m.productProfit), deliveryCost: dead(o) ? 0 : round(m.deliveryCost), gatewayFees: dead(o) ? 0 : m.gatewayFees, deliveryEstimated: estimate != null && m.courierFees > 0, freeDelivery: !dead(o) && m.freeDeliveryOrders > 0, profit: dead(o) ? 0 : round(m.profit), unknownCost: !dead(o) && m.unknownCostUnits > 0, realised: o.status === 'delivered' };
   });
-  const srcAgg = new Map<string, { orders: number; active: number; revenue: number; profit: number }>();
-  for (const r of reportRows) { const a = srcAgg.get(r.source) ?? { orders: 0, active: 0, revenue: 0, profit: 0 }; a.orders++; if (r.status !== 'cancelled' && r.status !== 'returned') a.active++; a.revenue += r.revenue; a.profit += r.profit; srcAgg.set(r.source, a); }
+  const srcAgg = new Map<string, { orders: number; active: number; units: number; deliveryCost: number; revenue: number; profit: number }>();
+  for (const r of reportRows) { const a = srcAgg.get(r.source) ?? { orders: 0, active: 0, units: 0, deliveryCost: 0, revenue: 0, profit: 0 }; a.orders++; if (r.status !== 'cancelled' && r.status !== 'returned') { a.active++; a.units += r.units; a.deliveryCost += r.deliveryCost; } a.revenue += r.revenue; a.profit += r.profit; srcAgg.set(r.source, a); }
   const ordersReport = {
     count: reportRows.length,
     active: reportRows.filter(r => r.status !== 'cancelled' && r.status !== 'returned').length,
     lost: reportRows.filter(r => r.status === 'cancelled' || r.status === 'returned').length,
     revenue: reportRows.reduce((t, r) => t + r.revenue, 0),
     productProfit: reportRows.reduce((t, r) => t + r.productProfit, 0),
+    units: reportRows.reduce((t, r) => t + (r.status === 'cancelled' || r.status === 'returned' ? 0 : r.units), 0),
     deliveryCost: reportRows.reduce((t, r) => t + r.deliveryCost, 0),
+    gatewayFees: reportRows.reduce((t, r) => t + r.gatewayFees, 0),
+    open: reportRows.filter(r => !r.realised && r.status !== 'cancelled' && r.status !== 'returned').length,
     freeDelivery: reportRows.filter(r => r.freeDelivery).length,
     profit: reportRows.reduce((t, r) => t + r.profit, 0),
     realisedProfit: reportRows.filter(r => r.realised).reduce((t, r) => t + r.profit, 0),
@@ -215,7 +228,8 @@ async function computeReports(input: { period?: string; from?: string; to?: stri
     productTable, variantTable, categoryTable,
     inventory: { ...valuation, lowThreshold, ...stockAdvice(inventoryTable, lowThreshold), table: inventoryTable, batches, movements: [...movementSummary.entries()].map(([reason, r]) => ({ reason, ...r })).sort((a, b) => (b.in + b.out) - (a.in + a.out)), lowCount: inventoryTable.filter(v => v.published && v.available > 0 && v.available <= lowThreshold).length, soldOutCount: inventoryTable.filter(v => v.published && v.available === 0).length },
     customers: customerStats, topBuyers,
-    paymentTotals, paymentMethods, statusCounts, funnel, avgDeliveryDays, ordersList, deliveredList, ordersReport,
+    late: waitingRows.map(o => ({ id: o.id, reference: o.reference, name: o.name, status: o.status, revenue: round(orderMoney(o).revenue), days: Math.floor((now.getTime() - o.createdAt.getTime()) / DAY) })),
+    collection, statusCounts, funnel, avgDeliveryDays, ordersList, deliveredList, ordersReport,
     governorates,
     coupons, discountedOrders, offers,
   };

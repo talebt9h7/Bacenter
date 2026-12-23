@@ -16,14 +16,14 @@ export function OrdersReport({ report, finance, rangeLabel, singleDay }: { repor
   const [source, setSource] = useState<string | null>(null);
   const rows = source ? report.rows.filter(r => r.source === source) : report.rows;
   const shown = source ? report.bySource.find(s => s.key === source) : null;
-  const total = { orders: shown?.orders ?? report.count, revenue: shown?.revenue ?? report.revenue, profit: shown?.profit ?? report.profit };
+  const total = { orders: shown?.orders ?? report.count, revenue: shown?.revenue ?? report.revenue, profit: shown?.profit ?? report.profit, units: shown?.units ?? report.units, deliveryCost: shown?.deliveryCost ?? report.deliveryCost };
   return <div className="nq-card or-card">
-    <div className="nq-head"><div className="nq-head-title"><div className="nq-tile brown"><ClipboardList size={20} /></div><div><h3>تقرير الطلبات</h3><p>{`كل الطلبات المسجّلة خلال ${rangeLabel}، مصدرها وربح كل طلب`}</p></div></div></div>
+    <div className="nq-head"><div className="nq-head-title"><div className="nq-tile brown"><ClipboardList size={20} /></div><div><h3>تقرير الطلبات</h3><p>{`كل الطلبات المسجّلة خلال ${rangeLabel} بتاريخ الطلب، مصدرها وربح كل طلب`}</p></div></div></div>
 
     <div className="or-kpis">
       <div className="or-kpi"><span>عدد الطلبات</span><b><Num value={report.count} /></b><small>{report.active} فعّال · {report.lost} ملغي/مرتجع</small></div>
       <div className="or-kpi"><span>قيمة المنتجات</span><b><Num value={report.revenue} format="iqd" /> <small>د.ع</small></b><small>بدون أجور التوصيل</small></div>
-      {finance && <div className="or-kpi hi"><span>مجموع أرباح الطلبات</span><b><Num value={report.profit} format="iqd" /> <small>د.ع</small></b><small>{num(report.realisedProfit)} د.ع منها من طلبات مُسلّمة</small></div>}
+      {finance && <div className="or-kpi hi"><span>ربح الطلبات قبل المصاريف</span><b><Num value={report.profit} format="iqd" /> <small>د.ع</small></b><small>{report.open ? `منها ${num(report.profit - report.realisedProfit)} متوقع من ${report.open} طلب بعدها ما وصلت` : 'كلها طلبات وصلت'}</small></div>}
       {finance && <div className="or-kpi"><span>توصيل على حسابي</span><b><Num value={report.deliveryCost} format="iqd" /> <small>د.ع</small></b><small>{report.freeDelivery} طلب توصيله مجاني · مخصوم من الربح</small></div>}
       <div className="or-kpi"><span>متوسط الطلب</span><b><Num value={report.active ? report.revenue / report.active : 0} format="iqd" /> <small>د.ع</small></b><small>{finance && report.active ? `ربح ${num(report.profit / report.active)} د.ع للطلب` : ' '}</small></div>
     </div>
@@ -51,7 +51,7 @@ export function OrdersReport({ report, finance, rangeLabel, singleDay }: { repor
         {finance && <td className="or-dcost">{dead || !r.deliveryCost ? '—' : <>−{num(r.deliveryCost)}{r.deliveryEstimated && <small>تقديري</small>}</>}</td>}
         {finance && <td className="or-profit">{dead ? '—' : <>{num(r.profit)}{r.unknownCost && <em title="بعض القطع بدون كلفة شراء">*</em>}{!r.realised && <small>متوقع</small>}</>}</td>}
       </tr>; })}</tbody>
-      <tfoot><tr><td colSpan={5}>المجموع{source ? ` · ${SOURCE_AR[source] ?? source}` : ''} ({total.orders} طلب)</td><td>{rows.reduce((t, r) => t + (r.status === 'cancelled' || r.status === 'returned' ? 0 : r.units), 0)}</td><td>{num(total.revenue)}</td>{finance && <td className="or-dcost">{(() => { const c = rows.reduce((t, r) => t + r.deliveryCost, 0); return c ? `−${num(c)}` : '—'; })()}</td>}{finance && <td className="or-profit">{num(total.profit)}</td>}</tr></tfoot>
+      <tfoot><tr><td colSpan={5}>المجموع{source ? ` · ${SOURCE_AR[source] ?? source}` : ''} ({total.orders} طلب)</td><td>{num(total.units)}</td><td>{num(total.revenue)}</td>{finance && <td className="or-dcost">{total.deliveryCost ? `−${num(total.deliveryCost)}` : '—'}</td>}{finance && <td className="or-profit">{num(total.profit)}</td>}</tr></tfoot>
     </table></div>}
     {(report.rows.length < report.count || (finance && report.unknownCost > 0)) && <p className="or-note">{report.rows.length < report.count ? `يعرض أحدث ${report.rows.length} طلب من ${report.count}. ` : ''}{finance && report.unknownCost > 0 ? `* ${report.unknownCost} طلب بيه قطع بدون كلفة شراء، فربحها محسوب بس على القطع اللي إلها كلفة.` : ''}</p>}
   </div>;

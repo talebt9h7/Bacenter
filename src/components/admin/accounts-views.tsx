@@ -24,13 +24,13 @@ export type CourierDTO = { id: number; name: string; phone: string | null; defau
 export function AccountsTabs() {
   const path = usePathname();
   const tabs = [
-    { href: '/admin/accounts', label: 'الأرصدة' },
+    { href: '/admin/reports', label: 'التقارير' },
+    { href: '/admin/revenue', label: 'الإيرادات' },
+    { href: '/admin/profit', label: 'الأرباح' },
+    { href: '/admin/finance', label: 'المصاريف' },
+    { href: '/admin/accounts', label: 'الحسابات' },
     { href: '/admin/accounts/couriers', label: 'شركات التوصيل' },
     { href: '/admin/accounts/ledger', label: 'كل الحركات' },
-    { href: '/admin/finance', label: 'المصاريف' },
-    { href: '/admin/profit', label: 'الأرباح' },
-    { href: '/admin/revenue', label: 'المبيعات' },
-    { href: '/admin/reports', label: 'التقارير' },
   ];
   return <nav className="acc-tabs" aria-label="أقسام الحسابات">{tabs.map(t => <Link key={t.href} href={t.href} className={path === t.href ? 'is-on' : ''}>{t.label}</Link>)}</nav>;
 }

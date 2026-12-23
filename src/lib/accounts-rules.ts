@@ -42,7 +42,7 @@ export function accountForMethod(method: string): MoneyAccount | null {
 
 export type CourierRates = Record<string, number>;
 export type CourierLike = { id: number; name: string; defaultFeeIqd: number; returnFeeIqd: number; rates: unknown; active?: boolean };
-export function courierFee(courier: CourierLike | null | undefined, governorate: string) {
+export function courierFee(courier: Pick<CourierLike, 'rates' | 'defaultFeeIqd'> | null | undefined, governorate: string) {
   if (!courier) return null;
   const rates = (courier.rates && typeof courier.rates === 'object' ? courier.rates : {}) as CourierRates;
   const own = Number(rates[governorate]);

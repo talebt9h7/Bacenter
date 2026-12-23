@@ -73,7 +73,7 @@ async function computeDashboard(period: DashboardPeriod | 'custom', { finance, f
   // ---- Orders placed (operations) ----
   const placed = windowOrders.filter(o => isPlacedIn(o, from, to));
   const placedPrev = windowOrders.filter(o => isPlacedIn(o, prev.from, prev.to));
-  const placedValue = (list: OrderRow[]) => list.filter(o => o.status !== 'cancelled').reduce((s, o) => s + orderMoney(o).revenue, 0);
+  const placedValue = (list: OrderRow[]) => list.filter(o => o.status !== 'cancelled' && o.status !== 'returned').reduce((s, o) => s + orderMoney(o).revenue, 0);
   const rate = (list: OrderRow[], status: string) => list.length ? list.filter(o => o.status === status).length / list.length : 0;
 
   // ---- Daily series: revenue/profit by delivery day, orders by placed day ----
@@ -158,7 +158,7 @@ async function computeDashboard(period: DashboardPeriod | 'custom', { finance, f
   // ---- Customers in the period ----
   const customerAgg = new Map<string, { name: string; phone: string; orders: number; revenue: number; firstOrder: number }>();
   for (const o of placed) {
-    if (o.status === 'cancelled') continue;
+    if (o.status === 'cancelled' || o.status === 'returned') continue;
     const row = customerAgg.get(o.phone) ?? { name: o.name, phone: o.phone, orders: 0, revenue: 0, firstOrder: o.createdAt.getTime() };
     row.orders++; row.revenue += orderMoney(o).revenue; row.firstOrder = Math.min(row.firstOrder, o.createdAt.getTime()); customerAgg.set(o.phone, row);
   }
@@ -179,7 +179,7 @@ async function computeDashboard(period: DashboardPeriod | 'custom', { finance, f
 
   const recentOrders = openOrders.concat(windowOrders).filter((o, i, all) => all.findIndex(x => x.id === o.id) === i).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).slice(0, 8).map(o => ({ id: o.id, reference: o.reference, name: o.name, governorate: o.governorate, status: o.status, total: o.totalCents, items: ((Array.isArray(o.items) ? o.items : []) as { quantity?: number }[]).reduce((s, i) => s + Number(i.quantity || 0), 0), createdAt: o.createdAt.toISOString(), source: o.source }));
 
-  const hideMoney = (m: MoneySummary) => finance ? m : { ...m, cogs: 0, profit: 0, margin: 0, knownCostRevenue: 0 };
+  const hideMoney = (m: MoneySummary) => finance ? m : { ...m, cogs: 0, productProfit: 0, deliveryCost: 0, gatewayFees: 0, courierFees: 0, profit: 0, margin: 0, knownCostRevenue: 0 };
   return {
     period, fromDay: baghdadDayKey(from), toDay: baghdadDayKey(to), today: baghdadDayKey(now), from: from.toISOString(), to: to.toISOString(), previousFrom: prev.from.toISOString(), previousTo: prev.to.toISOString(), generatedAt: now.toISOString(), finance,
     money: hideMoney(money), moneyPrevious: hideMoney(moneyPrev),

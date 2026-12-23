@@ -111,6 +111,7 @@ export function DashboardView({ data, adminName }: { data: DashboardData; adminN
         <Breakdown format={compact} rows={[
           { label: tt('Revenue', 'الإيراد'), value: m.revenue, kind: 'total' },
           { label: tt('Cost of goods', 'تكلفة البضاعة'), value: m.cogs + m.unknownCostRevenue, kind: 'minus' },
+          { label: tt('Delivery & fees', 'توصيل وعمولات'), value: m.deliveryCost + m.gatewayFees, kind: 'minus' },
           { label: tt('Expenses', 'المصاريف'), value: data.expenses?.current ?? 0, kind: 'minus' },
           { label: tt('Net profit', 'صافي الربح'), value: net, kind: 'result' },
         ]} />

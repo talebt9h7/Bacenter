@@ -150,7 +150,7 @@ export function TrendChart({ labels, series, extra, format = iqd, emptyText, hei
           {extra?.map(e => <span key={e.label}><i className="sw orders" />{e.label} <strong>{(e.format ?? fmt)(e.values[hover] ?? 0)}</strong></span>)}
         </div>
       </>}
-      <div className="dash-chart-x">{labels.map((label, i) => (i % every === 0 && n - 1 - i >= every * 0.6) || i === n - 1 ? <span key={i} style={{ left: `${(x(i) / W) * 100}%` }}>{label.length > 7 ? label.slice(5) : label}</span> : null)}</div>
+      <div className="dash-chart-x">{labels.map((label, i) => (i % every === 0 && n - 1 - i >= every * 0.6) || i === n - 1 ? <span key={i} style={{ left: `${(x(i) / W) * 100}%` }}>{label.length > 7 ? `${Number(label.slice(8))}/${Number(label.slice(5, 7))}` : label}</span> : null)}</div>
     </div>
   </div>;
 }
