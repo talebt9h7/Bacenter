@@ -197,6 +197,14 @@ html[lang]:not(#_a):not(#_b) body .admin-shell{
   .admin-field:has(>input[type=checkbox]){flex-direction:row!important;display:flex!important;align-items:center;gap:9px;>input{order:-1;width:18px;height:18px;min-height:0;flex:none}}
   .nq-box :is(strong,b){font-size:18px!important;white-space:nowrap!important}
   :is(td,.or-table td) .admin-strong-link,.or-table td>a{white-space:nowrap}
+  /* Dashboard: sales − expenses = profit */
+  .gl-simple{display:flex!important;flex-direction:row!important;align-items:center;gap:20px;padding:20px 24px!important;margin-bottom:18px;
+    >div{flex:1 1 0;min-width:0;>span{display:block;font-size:14px!important;color:var(--s-mute)!important}>strong{display:block;margin:4px 0;font-size:28px!important;line-height:1.25;font-weight:700;color:var(--s-ink)!important;font-variant-numeric:tabular-nums;white-space:nowrap}
+      >small{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12px!important;color:var(--s-mute)!important;span{white-space:nowrap}}}
+    >b{flex:none;font-size:28px!important;font-weight:400;color:var(--s-mute)!important}
+    .result{align-self:stretch;padding:12px 18px;margin-block:-4px;border-radius:var(--s-r-md);background:var(--s-ok-soft);>strong{color:var(--s-ok)!important}}
+    .loss{background:var(--s-bad-soft);>strong{color:var(--s-bad)!important}}}
+  @media (max-width:760px){.gl-simple{flex-direction:column!important;align-items:stretch;gap:4px;padding:16px!important;margin-bottom:12px;>div>strong{font-size:22px!important}>b{line-height:1;font-size:22px!important}.result{margin:4px 0 0;padding:12px 14px}}}
   .admin-row-links{display:flex;gap:6px;white-space:nowrap}
   td>small:only-child{white-space:nowrap}
   .dash-hero-actions{display:flex;flex:none;max-width:100%;flex-wrap:wrap;gap:8px;align-items:center}

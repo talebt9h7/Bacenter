@@ -36,6 +36,9 @@ export function DashboardView({ data, adminName }: { data: DashboardData; adminN
   const hour = Number(new Date().toLocaleString('en-US', { hour: 'numeric', hour12: false, timeZone: 'Asia/Baghdad' }));
   const greeting = hour < 12 ? tt('Good morning', 'صباح الخير') : hour < 18 ? tt('Good afternoon', 'مساء الخير') : tt('Good evening', 'مساء الخير');
   const net = data.expenses ? m.profit - data.expenses.current : 0;
+  // The simple sum: everything that went out against these sales, so sales − expenses is exactly the net profit.
+  const spent = m.revenue - net;
+  const spentParts = ([[tt('Goods', 'بضاعة'), m.cogs], [tt('Expenses', 'مصاريف'), data.expenses?.current ?? 0], [tt('Delivery & fees', 'توصيل وعمولات'), m.deliveryCost + m.gatewayFees], [tt('Sales without a cost', 'مبيعات بدون كلفة'), m.unknownCostRevenue]] as [string, number][]).filter(([, value]) => value);
   const netPrev = data.expenses ? p.profit - data.expenses.previous : 0;
   const inv = data.inventory;
   const pipelineMax = Math.max(1, ...data.pipeline.map(s => s.orders));
@@ -90,6 +93,14 @@ export function DashboardView({ data, adminName }: { data: DashboardData; adminN
     </header>
 
     {attention.length > 0 && <nav className="gl-attn" aria-label={tt('Needs attention', 'يحتاج انتباهك')}>{attention.map((a, i) => <Link key={i} href={a.href} className={`gl-attn-chip ${a.tone}`}>{a.icon}<span>{a.text}</span></Link>)}</nav>}
+
+    {data.finance && <section className="gl-card gl-simple" aria-label={tt('Sales minus expenses equals profit', 'المبيعات ناقص المصاريف يساوي الربح')}>
+      <div><span>{tt('Total sales', 'مجموع المبيعات')}</span><strong>{fmt(m.revenue)}</strong><small>{tt(`${fmt(m.orders)} delivered orders`, `${fmt(m.orders)} طلب مُسلّم`)}</small></div>
+      <b aria-hidden="true">−</b>
+      <div><span>{tt('Total expenses', 'مجموع المصاريف')}</span><strong>{fmt(spent)}</strong><small>{spentParts.map(([label, value]) => <span key={label}>{label} {fmt(value)}</span>)}</small></div>
+      <b aria-hidden="true">=</b>
+      <div className={`result${net < 0 ? ' loss' : ''}`}><span>{net < 0 ? tt('Loss', 'الخسارة') : tt('Profit', 'الربح')}</span><strong>{fmt(Math.abs(net))}</strong><small>{tt('IQD', 'دينار عراقي')}</small></div>
+    </section>}
 
     <div className={`gl-row1 ${data.finance ? '' : 'no-finance'}`}>
       <GlassCard className="gl-hero">
