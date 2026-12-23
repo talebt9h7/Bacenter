@@ -1,7 +1,7 @@
 /* Admin-only type rules from typography.css, repeated here so they still come after the admin styles. */
 .admin-sidebar a, .admin-sidebar button { font-size: 14px !important; }
 .admin-table th, .admin-table td { font-size: 14px !important; line-height: 1.55; }
-.admin-stat-grid strong, .admin-report-mini-grid strong { font-size: 24px !important; }
+.admin-stat-grid strong, .admin-report-mini-grid strong { font-size: 22px !important; }
 .admin-language-switcher button { font-size: 12px !important; }
 .admin-card-subtitle, .admin-segment-hint, .admin-report-footer, .admin-customer-product small,
 .admin-customer-product > span, .admin-field > span, .admin-field label,

@@ -49,7 +49,7 @@ export function GovernorateMap({ rows, lang }: { rows: GovernorateStat[]; lang: 
           const r = byKey.get(s.code);
           const fill = r && r.placed > 0 ? shade(r.placed / max) : EMPTY;
           const label = `${name(s.code)}: ${r?.placed ?? 0} ${tt('orders', 'طلب')}`;
-          return <path key={s.code} d={s.d} fill={fill} className={`gm-region${s.code === selected ? ' on' : ''}`} tabIndex={0} role="button" aria-label={label} aria-pressed={s.code === selected}
+          return <path key={s.code} d={s.d} fill={fill} className={`gm-region${fill === EMPTY ? ' none' : ''}${s.code === selected ? ' on' : ''}`} tabIndex={0} role="button" aria-label={label} aria-pressed={s.code === selected}
             onMouseEnter={() => setPicked(s.code)} onFocus={() => setPicked(s.code)} onClick={() => setPicked(s.code)}><title>{label}</title></path>;
         })}
         {shape && <path d={shape.d} className="gm-outline" aria-hidden="true" />}

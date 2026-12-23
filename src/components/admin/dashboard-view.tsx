@@ -31,8 +31,8 @@ export function DashboardView({ data, adminName }: { data: DashboardData; adminN
   const yesterday = new Date(Date.parse(`${data.today}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
   const go = (from: string, to: string) => router.push(`/admin?from=${from}&to=${to}`, { scroll: false });
   const periods: [string, string][] = [['today', tt('Today', 'اليوم')], ['7d', tt('7 days', '7 أيام')], ['30d', tt('30 days', '30 يوم')], ['90d', tt('90 days', '90 يوم')], ['year', tt('This year', 'هذه السنة')]];
-  const range = `${new Date(data.from).toLocaleDateString(lang === 'ar' ? 'ar-IQ' : 'en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Baghdad' })} – ${new Date(data.to).toLocaleDateString(lang === 'ar' ? 'ar-IQ' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Baghdad' })}`;
-  const rangeText = data.fromDay === data.toDay ? new Date(data.from).toLocaleDateString(lang === 'ar' ? 'ar-IQ' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Baghdad' }) : range;
+  const range = `${new Date(data.from).toLocaleDateString(lang === 'ar' ? 'ar-IQ-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Baghdad' })} – ${new Date(data.to).toLocaleDateString(lang === 'ar' ? 'ar-IQ-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Baghdad' })}`;
+  const rangeText = data.fromDay === data.toDay ? new Date(data.from).toLocaleDateString(lang === 'ar' ? 'ar-IQ-u-nu-latn' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Baghdad' }) : range;
   const hour = Number(new Date().toLocaleString('en-US', { hour: 'numeric', hour12: false, timeZone: 'Asia/Baghdad' }));
   const greeting = hour < 12 ? tt('Good morning', 'صباح الخير') : hour < 18 ? tt('Good afternoon', 'مساء الخير') : tt('Good evening', 'مساء الخير');
   const net = data.expenses ? m.profit - data.expenses.current : 0;
@@ -200,6 +200,6 @@ export function DashboardView({ data, adminName }: { data: DashboardData; adminN
         {data.activity.length > 0 && <><h3 className="dash-sub">{tt('Team activity', 'نشاط الفريق')}</h3><ul className="dash-activity">{data.activity.slice(0, 5).map(a => <li key={a.id}><i /><span>{a.details || `${a.action} · ${a.entity}`}</span><small>{ago(a.createdAt, lang)}</small></li>)}</ul></>}
       </Card>
     </div>
-    <p className="dash-generated">{tt('Updated', 'آخر تحديث')} {new Date(data.generatedAt).toLocaleTimeString(lang === 'ar' ? 'ar-IQ' : 'en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Baghdad' })} · {tt(`Compared with ${new Date(data.previousFrom).toLocaleDateString('en-GB', { timeZone: 'Asia/Baghdad' })} – ${new Date(data.previousTo).toLocaleDateString('en-GB', { timeZone: 'Asia/Baghdad' })}`, `مقارنة مع ${new Date(data.previousFrom).toLocaleDateString('en-GB', { timeZone: 'Asia/Baghdad' })} – ${new Date(data.previousTo).toLocaleDateString('en-GB', { timeZone: 'Asia/Baghdad' })}`)}</p>
+    <p className="dash-generated">{tt('Updated', 'آخر تحديث')} {new Date(data.generatedAt).toLocaleTimeString(lang === 'ar' ? 'ar-IQ-u-nu-latn' : 'en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Baghdad' })} · {tt(`Compared with ${new Date(data.previousFrom).toLocaleDateString('en-GB', { timeZone: 'Asia/Baghdad' })} – ${new Date(data.previousTo).toLocaleDateString('en-GB', { timeZone: 'Asia/Baghdad' })}`, `مقارنة مع ${new Date(data.previousFrom).toLocaleDateString('en-GB', { timeZone: 'Asia/Baghdad' })} – ${new Date(data.previousTo).toLocaleDateString('en-GB', { timeZone: 'Asia/Baghdad' })}`)}</p>
   </main>;
 }

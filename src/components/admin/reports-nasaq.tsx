@@ -21,7 +21,7 @@ import './reports-nasaq.css';
 const BROWN = '#ef7342', BROWN_L = '#f7c9ae', GREEN = '#b9481f', RED = '#8e8e93', AMBER = '#f39a6c', BLUE = '#d65a2a', VIOLET = '#f6b08a', PINK = '#c7c7cc', SLATE = '#d1d1d6';
 const PALETTE = ['#ef7342', '#f39a6c', '#f7c9ae', '#b9481f', '#d65a2a', '#fad8c4', '#aeaeb2', '#d1d1d6'];
 const GRID = 'rgba(0,0,0,.06)', AXIS = '#8e8e93';
-const TIP = { background: 'rgba(255,255,255,.88)', border: '1.5px solid rgba(255,255,255,.95)', borderRadius: 14, boxShadow: '0 10px 24px -10px rgba(0,0,0,.25)', backdropFilter: 'blur(16px)', fontFamily: 'var(--ap-font)', fontSize: 12 };
+const TIP = { background: 'var(--s-card)', border: '1px solid var(--s-line)', borderRadius: 14, boxShadow: '0 10px 24px -10px rgba(0,0,0,.25)', backdropFilter: 'blur(16px)', fontFamily: 'var(--ap-font)', fontSize: 12 };
 
 const SOURCE_AR: Record<string, string> = { website: 'الموقع', instagram: 'إنستغرام', whatsapp: 'واتساب', facebook: 'فيسبوك', phone: 'هاتف', store: 'المتجر', other: 'أخرى', tiktok: 'تيك توك', manual: 'يدوي', wholesale: 'جملة' };
 const CATEGORY_AR: Record<string, string> = { handbag: 'حقائب يد', handbags: 'حقائب يد', 'phone-cases': 'كفرات موبايل', 'card-holders': 'حاملات بطاقات', belts: 'أحزمة', wallets: 'محافظ', backpacks: 'حقائب ظهر', bags: 'حقائب', accessories: 'أكسسوار' };

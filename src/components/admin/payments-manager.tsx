@@ -133,7 +133,7 @@ export function PaymentsManager({ initial, rows: initialRows, siteUrl, canManage
             <td>{r.provider === 'fib' ? 'FIB' : r.provider === 'alqaseh' ? tt('Al Qaseh', 'القاصة') : tt('ZainCash', 'زين كاش')}</td>
             <td className="num">{fmt(r.amount)}</td>
             <td><span className={`dash-chip ${STATUS[r.status]?.tone ?? ''}`}>{ar ? STATUS[r.status]?.ar ?? r.status : STATUS[r.status]?.en ?? r.status}</span>{r.error && <small className="admin-hint" title={r.error}> {r.error.slice(0, 60)}</small>}</td>
-            <td><small>{new Date(r.createdAt).toLocaleString(ar ? 'ar-IQ' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' })}</small></td>
+            <td><small>{new Date(r.createdAt).toLocaleString(ar ? 'ar-IQ-u-nu-latn' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' })}</small></td>
             <td className="num">{r.status === 'pending' && <button type="button" className="admin-btn admin-btn-ghost admin-btn-sm" disabled={busy !== null} onClick={() => sync(r)}>{busy === `sync-${r.id}` ? <LoaderCircle size={13} className="spin" /> : <RefreshCw size={13} />} {tt('Check', 'تحديث')}</button>}</td>
           </tr>)}
         </tbody></table></div>}

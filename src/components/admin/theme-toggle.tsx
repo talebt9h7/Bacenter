@@ -2,7 +2,7 @@
 
 /**
  * Admin light/dark theme. The choice (light, dark or auto = follow the device) is kept in this browser;
- * the resolved theme sits on <html data-admin-theme>, which admin-dark.css keys off. THEME_BOOT runs
+ * the resolved theme sits on <html data-admin-theme>, which admin-system.css keys off. THEME_BOOT runs
  * inline before the admin paints so a dark choice never flashes white first.
  */
 import { useEffect, useState } from 'react';

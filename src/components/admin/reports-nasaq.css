@@ -1,16 +1,16 @@
 /* Admin → Reports, Nasaq's reports page (white cards, slate lines, Cairo, calm rise-in motion) with UR brown in place of Nasaq blue. */
-html body .admin-shell:has(.nq-reports) .admin-main{background:#f6f8fb}
-html body .admin-shell .nq-reports{--b:#8b5a2b;--b-d:#6f4620;--b-ink:#6b4220;--ink:#0f172a;--ink-2:#334155;--mut:#55657a;--line:#e6ebf2;--line-2:#e2e8f0;--fill:#f8fafc;color:var(--ink);display:flex;flex-direction:column;gap:24px;padding-bottom:40px}
+html body .admin-shell:has(.nq-reports) .admin-main{background:var(--s-well)}
+html body .admin-shell .nq-reports{--b:#8b5a2b;--b-d:#6f4620;--b-ink:var(--s-accent-ink);--ink:var(--s-info);--ink-2:var(--s-info);--mut:var(--s-mute);--line:var(--s-line);--line-2:var(--s-line);--fill:var(--s-well);color:var(--ink);display:flex;flex-direction:column;gap:24px;padding-bottom:40px}
 html[lang] body .admin-shell .nq-reports,html[lang] body .admin-shell .nq-reports *:not(svg):not(svg *){font-family:var(--ap-font)!important}
 html body .admin-shell .nq-reports .recharts-wrapper text,html body .admin-shell .nq-reports .recharts-legend-item-text{font-family:var(--ap-font)!important}
 html body .admin-shell .nq-reports b,html body .admin-shell .nq-reports strong{font-variant-numeric:tabular-nums}
 html body .admin-shell .nq-reports h1,html body .admin-shell .nq-reports h2,html body .admin-shell .nq-reports h3,html body .admin-shell .nq-reports p{margin:0}
 
 /* Accounts tabs */
-html body .admin-shell .nq-reports .acc-tabs{background:#fff;border:1px solid var(--line);border-radius:14px;padding:4px;gap:2px;box-shadow:0 1px 2px rgba(15,23,42,.04);margin:0}
-html body .admin-shell .nq-reports .acc-tabs a{border-radius:10px;padding:7px 14px;font-size:13px!important;font-weight:700;color:var(--mut);background:transparent;border:0;box-shadow:none}
+html body .admin-shell .nq-reports .acc-tabs{background:var(--s-card);border:1px solid var(--line);border-radius:var(--s-r-md);padding:4px;gap:2px;box-shadow:0 1px 2px rgba(15,23,42,.04);margin:0}
+html body .admin-shell .nq-reports .acc-tabs a{border-radius:var(--s-r-sm);padding:7px 14px;font-size:13px!important;font-weight:700;color:var(--mut);background:transparent;border:0;box-shadow:none}
 html body .admin-shell .nq-reports .acc-tabs a:hover{background:var(--fill);color:var(--ink)}
-html body .admin-shell .nq-reports .acc-tabs a.is-on{background:#f6efe7;color:var(--b-ink)}
+html body .admin-shell .nq-reports .acc-tabs a.is-on{background:var(--s-accent-soft);color:var(--b-ink)}
 
 /* Page header */
 html body .admin-shell .nq-reports .nq-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
@@ -18,42 +18,42 @@ html body .admin-shell .nq-reports .nq-top h1{font-size:28px!important;font-weig
 html body .admin-shell .nq-reports .nq-top p{font-size:14px!important;color:var(--mut);margin-top:4px}
 html body .admin-shell .nq-reports .nq-date{text-align:left}
 html body .admin-shell .nq-reports .nq-date p{font-size:12px!important;margin:0}
-html body .admin-shell .nq-reports .nq-date b{font-size:15px!important;font-weight:700;color:var(--ink)}
+html body .admin-shell .nq-reports .nq-date b{font-size:14px!important;font-weight:700;color:var(--ink)}
 
 /* Toolbar */
 html body .admin-shell .nq-reports .nq-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}
 html body .admin-shell .nq-reports .nq-title{display:flex;align-items:center;gap:12px}
-html body .admin-shell .nq-reports .nq-title h2{font-size:20px!important;font-weight:700;color:var(--ink)}
+html body .admin-shell .nq-reports .nq-title h2{font-size:22px!important;font-weight:700;color:var(--ink)}
 html body .admin-shell .nq-reports .nq-tools{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
-html body .admin-shell .nq-reports .nq-select{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 10px;border:1px solid var(--line-2);border-radius:8px;background:var(--fill);color:var(--mut)}
+html body .admin-shell .nq-reports .nq-select{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 10px;border:1px solid var(--line-2);border-radius:var(--s-r-sm);background:var(--fill);color:var(--mut)}
 html body .admin-shell .nq-reports .nq-select select{border:0;background:transparent;font-size:13px!important;font-weight:600;color:var(--ink-2);outline:none;cursor:pointer;min-height:36px}
 html body .admin-shell .nq-reports .nq-select:focus-within{border-color:var(--b);box-shadow:0 0 0 3px rgba(139,90,43,.14)}
-html body .admin-shell .nq-reports .nq-btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:8px;border:1px solid var(--line-2);background:#fff;color:var(--ink-2);font-size:13px!important;font-weight:600;cursor:pointer;text-decoration:none;transition:background .15s,transform .1s}
+html body .admin-shell .nq-reports .nq-btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:var(--s-r-sm);border:1px solid var(--line-2);background:var(--s-card);color:var(--ink-2);font-size:13px!important;font-weight:600;cursor:pointer;text-decoration:none;transition:background .15s,transform .1s}
 html body .admin-shell .nq-reports .nq-btn:hover{background:var(--fill)}
 html body .admin-shell .nq-reports .nq-btn:active{transform:scale(.97)}
-html body .admin-shell .nq-reports .nq-btn.green{background:#047857;border-color:#047857;color:#fff}
+html body .admin-shell .nq-reports .nq-btn.green{background:#047857;border-color:var(--s-ok);color:#fff}
 html body .admin-shell .nq-reports .nq-btn.green:hover{background:#065f46}
-html body .admin-shell .nq-reports .nq-seg{display:inline-flex;background:#fff;border:1px solid var(--line-2);border-radius:8px;padding:4px;gap:2px}
-html body .admin-shell .nq-reports .nq-seg button{min-height:36px;padding:0 14px;border-radius:6px;border:0;background:transparent;color:var(--mut);font-size:13px!important;font-weight:600;cursor:pointer;transition:background .15s,color .15s}
+html body .admin-shell .nq-reports .nq-seg{display:inline-flex;background:var(--s-card);border:1px solid var(--line-2);border-radius:var(--s-r-sm);padding:4px;gap:2px}
+html body .admin-shell .nq-reports .nq-seg button{min-height:36px;padding:0 14px;border-radius:var(--s-r-xs);border:0;background:transparent;color:var(--mut);font-size:13px!important;font-weight:600;cursor:pointer;transition:background .15s,color .15s}
 html body .admin-shell .nq-reports .nq-seg button:hover{background:var(--fill);color:var(--ink)}
 html body .admin-shell .nq-reports .nq-seg button.on{background:var(--b);color:#fff}
-html body .admin-shell .nq-reports .nq-alert{display:flex;align-items:center;gap:12px;flex:1;min-width:260px;padding:12px 16px;border-radius:12px;border:1px solid #fde68a;background:#fffbeb;color:#92400e}
+html body .admin-shell .nq-reports .nq-alert{display:flex;align-items:center;gap:12px;flex:1;min-width:260px;padding:12px 16px;border-radius:var(--s-r-sm);border:1px solid var(--s-line);background:var(--s-warn-soft);color:var(--s-accent-ink)}
 html body .admin-shell .nq-reports .nq-alert p{flex:1;font-size:13px!important}
-html body .admin-shell .nq-reports .nq-alert button{border:0;background:#fef3c7;color:#92400e;border-radius:8px;min-height:36px;padding:0 12px;font-size:12px!important;font-weight:700;cursor:pointer}
+html body .admin-shell .nq-reports .nq-alert button{border:0;background:var(--s-warn-soft);color:var(--s-accent-ink);border-radius:var(--s-r-sm);min-height:36px;padding:0 12px;font-size:12px!important;font-weight:700;cursor:pointer}
 html body .admin-shell .nq-reports :is(button,a,select):focus-visible{outline:2px solid var(--b);outline-offset:2px}
 
 /* Cards */
 @keyframes nq-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes nq-slide{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:none}}
 @keyframes nq-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-html body .admin-shell .nq-reports .nq-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:0 1px 2px rgba(15,23,42,.04),0 1px 3px rgba(15,23,42,.04);transition:border-color .2s,box-shadow .2s;animation:nq-in .25s cubic-bezier(.25,.46,.45,.94) both;min-width:0}
-html body .admin-shell .nq-reports .nq-card:hover{border-color:#cbd5e1;box-shadow:0 4px 16px rgba(15,23,42,.07)}
+html body .admin-shell .nq-reports .nq-card{background:var(--s-card);border:1px solid var(--line);border-radius:var(--s-r-md);padding:24px;box-shadow:0 1px 2px rgba(15,23,42,.04),0 1px 3px rgba(15,23,42,.04);transition:border-color .2s,box-shadow .2s;animation:nq-in .25s cubic-bezier(.25,.46,.45,.94) both;min-width:0}
+html body .admin-shell .nq-reports .nq-card:hover{border-color:var(--s-line);box-shadow:0 4px 16px rgba(15,23,42,.07)}
 html body .admin-shell .nq-reports .nq-card.tight{padding:16px}
-html body .admin-shell .nq-reports .nq-card.tint-brown{border-color:rgba(139,90,43,.22);background:rgba(139,90,43,.05)}
-html body .admin-shell .nq-reports .nq-card.tint-green{border-color:rgba(16,185,129,.22);background:rgba(16,185,129,.05)}
-html body .admin-shell .nq-reports .nq-card.tint-soft{background:linear-gradient(135deg,#fff,rgba(139,90,43,.035))}
-html body .admin-shell .nq-reports .nq-card.border-brown{border-color:rgba(139,90,43,.25)}
-html body .admin-shell .nq-reports .nq-card.border-green{border-color:rgba(16,185,129,.25)}
+html body .admin-shell .nq-reports .nq-card.tint-brown{border-color:var(--s-line);background:var(--s-accent-soft)}
+html body .admin-shell .nq-reports .nq-card.tint-green{border-color:var(--s-line);background:var(--s-ok-soft)}
+html body .admin-shell .nq-reports .nq-card.tint-soft{background:linear-gradient(135deg,var(--s-card),var(--s-accent-soft))}
+html body .admin-shell .nq-reports .nq-card.border-brown{border-color:var(--s-line)}
+html body .admin-shell .nq-reports .nq-card.border-green{border-color:var(--s-line)}
 
 /* Header of a section card */
 html body .admin-shell .nq-reports .nq-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:24px}
@@ -61,22 +61,22 @@ html body .admin-shell .nq-reports .nq-head-title{display:flex;align-items:cente
 html body .admin-shell .nq-reports .nq-head h3,html body .admin-shell .nq-reports .nq-h3{font-size:18px!important;font-weight:700;color:var(--ink)}
 html body .admin-shell .nq-reports .nq-h3.mb{margin-bottom:24px}
 html body .admin-shell .nq-reports .nq-head p{font-size:12px!important;color:var(--mut);margin-top:2px}
-html body .admin-shell .nq-reports .nq-tile{display:grid;place-items:center;padding:8px;border-radius:8px;flex:none}
-html body .admin-shell .nq-reports .nq-tile.brown{background:rgba(139,90,43,.1);color:var(--b)}
-html body .admin-shell .nq-reports .nq-tile.green{background:rgba(16,185,129,.1);color:#047857}
-html body .admin-shell .nq-reports .nq-tile.red{background:rgba(239,68,68,.1);color:#dc2626}
+html body .admin-shell .nq-reports .nq-tile{display:grid;place-items:center;padding:8px;border-radius:var(--s-r-sm);flex:none}
+html body .admin-shell .nq-reports .nq-tile.brown{background:var(--s-accent-soft);color:var(--b)}
+html body .admin-shell .nq-reports .nq-tile.green{background:var(--s-ok-soft);color:var(--s-ok)}
+html body .admin-shell .nq-reports .nq-tile.red{background:var(--s-bad-soft);color:var(--s-bad)}
 html body .admin-shell .nq-reports .nq-keys{display:flex;flex-wrap:wrap;gap:16px;font-size:12px!important;color:var(--mut)}
 html body .admin-shell .nq-reports .nq-keys span{display:inline-flex;align-items:center;gap:6px}
-html body .admin-shell .nq-reports .nq-keys i{width:10px;height:10px;border-radius:999px;display:inline-block}
+html body .admin-shell .nq-reports .nq-keys i{width:10px;height:10px;border-radius:var(--s-r-full);display:inline-block}
 
 /* Badges */
-html body .admin-shell .nq-reports .nq-badge{display:inline-flex;align-items:center;padding:2px 12px;border-radius:999px;font-size:12px!important;font-weight:600;white-space:nowrap;background:rgba(139,90,43,.14);color:var(--b-ink)}
+html body .admin-shell .nq-reports .nq-badge{display:inline-flex;align-items:center;padding:2px 12px;border-radius:var(--s-r-full);font-size:12px!important;font-weight:600;white-space:nowrap;background:var(--s-accent-soft);color:var(--b-ink)}
 html body .admin-shell .nq-reports .nq-badge.lg{padding:4px 16px;font-size:13px!important}
-html body .admin-shell .nq-reports .nq-badge.success{background:rgba(16,185,129,.15);color:#047857}
-html body .admin-shell .nq-reports .nq-badge.warning{background:rgba(245,158,11,.15);color:#92400e}
-html body .admin-shell .nq-reports .nq-badge.danger{background:rgba(239,68,68,.13);color:#b91c1c}
-html body .admin-shell .nq-reports .nq-badge.info{background:rgba(59,130,246,.13);color:#1d4ed8}
-html body .admin-shell .nq-reports .nq-best{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;background:rgba(139,90,43,.1);color:var(--b-ink);font-size:12px!important;font-weight:700}
+html body .admin-shell .nq-reports .nq-badge.success{background:var(--s-ok-soft);color:var(--s-ok)}
+html body .admin-shell .nq-reports .nq-badge.warning{background:var(--s-warn-soft);color:var(--s-accent-ink)}
+html body .admin-shell .nq-reports .nq-badge.danger{background:var(--s-bad-soft);color:var(--s-bad)}
+html body .admin-shell .nq-reports .nq-badge.info{background:var(--s-info-soft);color:var(--s-info)}
+html body .admin-shell .nq-reports .nq-best{display:inline-flex;align-items:center;padding:4px 10px;border-radius:var(--s-r-full);background:var(--s-accent-soft);color:var(--b-ink);font-size:12px!important;font-weight:700}
 
 /* KPI row */
 html body .admin-shell .nq-reports .nq-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
@@ -88,17 +88,17 @@ html body .admin-shell .nq-reports .nq-stat-head .nq-stat-label{margin:0}
 html body .admin-shell .nq-reports .nq-stat-label{display:flex;align-items:center;gap:8px;margin-bottom:8px;color:var(--mut)}
 html body .admin-shell .nq-reports .nq-stat-label span{font-size:12px!important;font-weight:600}
 html body .admin-shell .nq-reports .nq-stat-label svg{flex:none}
-html body .admin-shell .nq-reports .nq-stat-value{font-size:19px!important;font-weight:700;color:var(--ink);line-height:1.35;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-html body .admin-shell .nq-reports .nq-stat-value.big{font-size:24px!important}
-html body .admin-shell .nq-reports .nq-stat-note{font-size:11px!important;color:var(--mut);margin-top:6px;line-height:1.5}
-html body .admin-shell .nq-reports .nq-live{font-size:10px!important;font-weight:700;color:var(--b-ink);background:rgba(139,90,43,.1);border-radius:6px;padding:1px 6px}
+html body .admin-shell .nq-reports .nq-stat-value{font-size:18px!important;font-weight:700;color:var(--ink);line-height:1.35;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+html body .admin-shell .nq-reports .nq-stat-value.big{font-size:22px!important}
+html body .admin-shell .nq-reports .nq-stat-note{font-size:12px!important;color:var(--mut);margin-top:6px;line-height:1.5}
+html body .admin-shell .nq-reports .nq-live{font-size:12px!important;font-weight:700;color:var(--b-ink);background:var(--s-accent-soft);border-radius:var(--s-r-xs);padding:1px 6px}
 html body .admin-shell .nq-reports .c-brown{color:var(--b)}
-html body .admin-shell .nq-reports .c-green{color:#047857}
-html body .admin-shell .nq-reports .c-red{color:#dc2626}
-html body .admin-shell .nq-reports .c-blue{color:#2563eb}
-html body .admin-shell .nq-reports .c-amber{color:#b45309}
-html body .admin-shell .nq-reports .nq-meter{height:6px;border-radius:999px;background:#e2e8f0;overflow:hidden;margin-top:10px}
-html body .admin-shell .nq-reports .nq-meter i{display:block;height:100%;border-radius:999px;background:var(--b);transform-origin:right;animation:nq-grow .7s cubic-bezier(.25,.46,.45,.94) both}
+html body .admin-shell .nq-reports .c-green{color:var(--s-ok)}
+html body .admin-shell .nq-reports .c-red{color:var(--s-bad)}
+html body .admin-shell .nq-reports .c-blue{color:var(--s-info)}
+html body .admin-shell .nq-reports .c-amber{color:var(--s-accent-ink)}
+html body .admin-shell .nq-reports .nq-meter{height:6px;border-radius:var(--s-r-full);background:var(--s-info-soft);overflow:hidden;margin-top:10px}
+html body .admin-shell .nq-reports .nq-meter i{display:block;height:100%;border-radius:var(--s-r-full);background:var(--b);transform-origin:right;animation:nq-grow .7s cubic-bezier(.25,.46,.45,.94) both}
 
 /* Grid rows */
 html body .admin-shell .nq-reports .nq-row{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
@@ -127,43 +127,43 @@ html body .admin-shell .nq-reports .recharts-legend-item .recharts-surface{margi
 /* Stat boxes */
 html body .admin-shell .nq-reports .nq-boxes{display:flex;flex-direction:column;gap:16px}
 html body .admin-shell .nq-reports .nq-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-html body .admin-shell .nq-reports .nq-box{padding:16px;border-radius:12px;background:var(--fill);border:1px solid var(--line-2)}
+html body .admin-shell .nq-reports .nq-box{padding:16px;border-radius:var(--s-r-sm);background:var(--fill);border:1px solid var(--line-2)}
 html body .admin-shell .nq-reports .nq-box.wide{grid-column:1/-1}
 html body .admin-shell .nq-reports .nq-box p{font-size:12px!important;color:var(--mut);margin-bottom:4px}
-html body .admin-shell .nq-reports .nq-box b{display:block;font-size:20px!important;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-html body .admin-shell .nq-reports .nq-box.green{background:rgba(16,185,129,.06);border-color:rgba(16,185,129,.22)}
-html body .admin-shell .nq-reports .nq-box.green b{color:#047857}
-html body .admin-shell .nq-reports .nq-box.brown{background:rgba(139,90,43,.06);border-color:rgba(139,90,43,.22)}
+html body .admin-shell .nq-reports .nq-box b{display:block;font-size:22px!important;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+html body .admin-shell .nq-reports .nq-box.green{background:var(--s-ok-soft);border-color:var(--s-line)}
+html body .admin-shell .nq-reports .nq-box.green b{color:var(--s-ok)}
+html body .admin-shell .nq-reports .nq-box.brown{background:var(--s-accent-soft);border-color:var(--s-line)}
 html body .admin-shell .nq-reports .nq-box.brown b{color:var(--b-ink)}
-html body .admin-shell .nq-reports .nq-box.red{background:rgba(239,68,68,.06);border-color:rgba(239,68,68,.22)}
-html body .admin-shell .nq-reports .nq-box.red b{color:#b91c1c}
+html body .admin-shell .nq-reports .nq-box.red{background:var(--s-bad-soft);border-color:var(--s-line)}
+html body .admin-shell .nq-reports .nq-box.red b{color:var(--s-bad)}
 
 /* Ranked rows (Nasaq: department efficiency) */
 html body .admin-shell .nq-reports .nq-stack{display:flex;flex-direction:column;gap:10px}
-html body .admin-shell .nq-reports .nq-rank{border:1px solid #edf2f7;background:#fff;border-radius:12px;padding:10px 12px}
-html body .admin-shell .nq-reports .nq-rank.best{border-color:rgba(139,90,43,.22);background:rgba(139,90,43,.05)}
+html body .admin-shell .nq-reports .nq-rank{border:1px solid var(--s-line);background:var(--s-card);border-radius:var(--s-r-sm);padding:10px 12px}
+html body .admin-shell .nq-reports .nq-rank.best{border-color:var(--s-line);background:var(--s-accent-soft)}
 html body .admin-shell .nq-reports .nq-rank-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
 html body .admin-shell .nq-reports .nq-rank-top>div{display:flex;align-items:center;gap:8px;min-width:0}
 html body .admin-shell .nq-reports .nq-rank-top b{font-size:13px!important;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html body .admin-shell .nq-reports .nq-rank-top strong{font-size:13px!important;font-weight:800;color:var(--ink);white-space:nowrap}
-html body .admin-shell .nq-reports .nq-rank-no{width:24px;height:24px;flex:none;display:grid;place-items:center;border-radius:8px;background:#f1f5f9;color:var(--mut);font-size:11px!important;font-weight:800}
+html body .admin-shell .nq-reports .nq-rank-no{width:24px;height:24px;flex:none;display:grid;place-items:center;border-radius:var(--s-r-sm);background:var(--s-well);color:var(--mut);font-size:12px!important;font-weight:800}
 html body .admin-shell .nq-reports .nq-rank.best .nq-rank-no{background:var(--b);color:#fff}
-html body .admin-shell .nq-reports .nq-bar{height:8px;border-radius:999px;background:#f1f5f9;overflow:hidden}
+html body .admin-shell .nq-reports .nq-bar{height:8px;border-radius:var(--s-r-full);background:var(--s-well);overflow:hidden}
 html body .admin-shell .nq-reports .nq-bar.thin{height:6px}
-html body .admin-shell .nq-reports .nq-bar i{display:block;height:100%;border-radius:999px;background:var(--b);transform-origin:right;animation:nq-grow .7s cubic-bezier(.25,.46,.45,.94) both}
+html body .admin-shell .nq-reports .nq-bar i{display:block;height:100%;border-radius:var(--s-r-full);background:var(--b);transform-origin:right;animation:nq-grow .7s cubic-bezier(.25,.46,.45,.94) both}
 html body .admin-shell .nq-reports .nq-rank:not(.best) .nq-bar i{background:#c8a27a}
 html body .admin-shell .nq-reports .nq-bar.red i{background:#ef4444}
-html body .admin-shell .nq-reports .nq-rank-foot{display:flex;justify-content:space-between;gap:8px;margin-top:6px;font-size:11px!important;color:var(--mut)}
+html body .admin-shell .nq-reports .nq-rank-foot{display:flex;justify-content:space-between;gap:8px;margin-top:6px;font-size:12px!important;color:var(--mut)}
 html body .admin-shell .nq-reports .nq-card.tight .nq-rank-foot{margin:8px 0}
 html body .admin-shell .nq-reports .nq-mini{padding:2px 0}
 html body .admin-shell .nq-reports .nq-side{display:flex;flex-direction:column;gap:16px;min-width:0}
-html body .admin-shell .nq-reports .nq-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;border:1px dashed rgba(139,90,43,.4);color:var(--b-ink);font-size:13px!important;font-weight:700;text-decoration:none}
-html body .admin-shell .nq-reports .nq-link:hover{background:rgba(139,90,43,.05)}
+html body .admin-shell .nq-reports .nq-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:var(--s-r-sm);border:1px dashed var(--s-line);color:var(--b-ink);font-size:13px!important;font-weight:700;text-decoration:none}
+html body .admin-shell .nq-reports .nq-link:hover{background:var(--s-accent-soft)}
 
 /* Overdue list (Nasaq: overdue tasks) */
-html body .admin-shell .nq-reports .nq-late{display:flex;align-items:center;gap:12px;padding:12px;border-radius:8px;background:var(--fill);border:1px solid var(--line-2);text-decoration:none;color:inherit;animation:nq-slide .3s cubic-bezier(.25,.46,.45,.94) both;transition:border-color .15s}
-html body .admin-shell .nq-reports .nq-late:hover{border-color:#fca5a5}
-html body .admin-shell .nq-reports .nq-late-icon{width:32px;height:32px;flex:none;border-radius:999px;display:grid;place-items:center;background:rgba(239,68,68,.12);color:#dc2626}
+html body .admin-shell .nq-reports .nq-late{display:flex;align-items:center;gap:12px;padding:12px;border-radius:var(--s-r-sm);background:var(--fill);border:1px solid var(--line-2);text-decoration:none;color:inherit;animation:nq-slide .3s cubic-bezier(.25,.46,.45,.94) both;transition:border-color .15s}
+html body .admin-shell .nq-reports .nq-late:hover{border-color:var(--s-line)}
+html body .admin-shell .nq-reports .nq-late-icon{width:32px;height:32px;flex:none;border-radius:var(--s-r-full);display:grid;place-items:center;background:var(--s-bad-soft);color:var(--s-bad)}
 html body .admin-shell .nq-reports .nq-late-body{flex:1;min-width:0}
 html body .admin-shell .nq-reports .nq-late-body p{font-size:13px!important;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html body .admin-shell .nq-reports .nq-late-body span{font-size:12px!important;color:var(--mut)}
@@ -177,8 +177,8 @@ html body .admin-shell .nq-reports .nq-foot{display:flex;align-items:center;just
   html body .admin-shell .nq-reports .nq-seg{flex:1}
   html body .admin-shell .nq-reports .nq-seg button{flex:1;padding:0 8px}
   html body .admin-shell .nq-reports .nq-stat-value{font-size:16px!important}
-  html body .admin-shell .nq-reports .nq-stat-value.big{font-size:20px!important}
-  html body .admin-shell .nq-reports .nq-box b{font-size:17px!important}
+  html body .admin-shell .nq-reports .nq-stat-value.big{font-size:22px!important}
+  html body .admin-shell .nq-reports .nq-box b{font-size:16px!important}
   html body .admin-shell .nq-reports .nq-head{margin-bottom:16px}
 }
 @media (prefers-reduced-motion:reduce){html body .admin-shell .nq-reports *{animation:none!important}}
@@ -195,7 +195,7 @@ html body .admin-shell .nq-reports .nq-seg button{white-space:nowrap}
 @media (max-width:640px){html body .admin-shell .nq-reports .nq-seg button{font-size:12px!important;padding:0 6px}}
 /* Any day / any span */
 html body .admin-shell .nq-reports .nq-range{display:inline-flex;gap:8px;flex-wrap:wrap}
-html body .admin-shell .nq-reports .nq-date-pick{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 4px 0 10px;border:1px solid var(--line-2);border-radius:8px;background:#fff;color:var(--mut)}
+html body .admin-shell .nq-reports .nq-date-pick{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 4px 0 10px;border:1px solid var(--line-2);border-radius:var(--s-r-sm);background:var(--s-card);color:var(--mut)}
 html body .admin-shell .nq-reports .nq-date-pick span{font-size:12px!important;font-weight:700;color:var(--mut);white-space:nowrap}
 html body .admin-shell .nq-reports .nq-date-pick input{border:0;background:transparent;font-size:13px!important;font-weight:600;color:var(--ink-2);min-height:36px;padding:0 4px;outline:none;font-variant-numeric:tabular-nums;cursor:pointer}
 html body .admin-shell .nq-reports .nq-date-pick:focus-within{border-color:var(--b);box-shadow:0 0 0 3px rgba(139,90,43,.14)}
@@ -206,110 +206,110 @@ html body .admin-shell .nq-reports .nq-date-pick:focus-within{border-color:var(-
 }
 
 /* ---------- Soft-glass pass (same look as the dashboard: frosted light cards, UR orange only) ---------- */
-html body .admin-shell .nq-reports.gl-reports{--b:#ef7342;--b-d:#d65a2a;--b-ink:#c4501f;--ink:#1d1d1f;--ink-2:#3a3a3c;--mut:#86868b;--line:rgba(255,255,255,.95);--line-2:rgba(0,0,0,.07);--fill:rgba(255,255,255,.55);gap:18px}
-html body .admin-shell .nq-reports.gl-reports .nq-card{background:var(--gl-card)!important;border:1.5px solid var(--gl-edge)!important;border-radius:28px;box-shadow:var(--gl-shadow);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);padding:22px 24px;animation:none}
+html body .admin-shell .nq-reports.gl-reports{--b:#ef7342;--b-d:#d65a2a;--b-ink:var(--s-accent-ink);--ink:var(--s-ink);--ink-2:var(--s-ink2);--mut:var(--s-mute);--line:var(--s-line);--line-2:var(--s-line);--fill:var(--s-well);gap:18px}
+html body .admin-shell .nq-reports.gl-reports .nq-card{background:var(--gl-card)!important;border:1.5px solid var(--gl-edge)!important;border-radius:var(--s-r-lg);box-shadow:var(--gl-shadow);padding:22px 24px;animation:none}
 html body .admin-shell .nq-reports.gl-reports .nq-card:hover{border-color:var(--gl-edge);box-shadow:var(--gl-shadow),0 18px 40px -22px rgba(0,0,0,.2)}
-html body .admin-shell .nq-reports.gl-reports .nq-card.tint-brown,html body .admin-shell .nq-reports.gl-reports .nq-card.tint-green,html body .admin-shell .nq-reports.gl-reports .nq-card.tint-soft{background:linear-gradient(160deg,rgba(255,255,255,.85),rgba(253,236,226,.7))!important}
+html body .admin-shell .nq-reports.gl-reports .nq-card.tint-brown,html body .admin-shell .nq-reports.gl-reports .nq-card.tint-green,html body .admin-shell .nq-reports.gl-reports .nq-card.tint-soft{background:linear-gradient(160deg,var(--s-card),var(--s-card))!important}
 html body .admin-shell .nq-reports.gl-reports .nq-stats{gap:14px}
-html body .admin-shell .nq-reports.gl-reports .nq-stats .nq-card{padding:18px 18px 16px;border-radius:24px}
-html body .admin-shell .nq-reports.gl-reports .nq-stat-label span{font-weight:500;font-size:12.5px!important}
-html body .admin-shell .nq-reports.gl-reports .nq-stat-label svg{width:30px;height:30px;padding:7px;border-radius:10px;background:rgba(255,255,255,.8);border:1px solid var(--gl-edge);box-shadow:0 2px 6px rgba(0,0,0,.05);color:var(--gl-or)!important}
+html body .admin-shell .nq-reports.gl-reports .nq-stats .nq-card{padding:18px 18px 16px;border-radius:var(--s-r-lg)}
+html body .admin-shell .nq-reports.gl-reports .nq-stat-label span{font-weight:500;font-size:12px!important}
+html body .admin-shell .nq-reports.gl-reports .nq-stat-label svg{width:30px;height:30px;padding:7px;border-radius:var(--s-r-sm);background:var(--s-card);border:1px solid var(--gl-edge);box-shadow:0 2px 6px rgba(0,0,0,.05);color:var(--gl-or)!important}
 html body .admin-shell .nq-reports.gl-reports .nq-stat-value{font-size:22px!important;letter-spacing:-.5px;color:var(--ink)!important;display:flex;align-items:baseline;gap:5px;flex-wrap:wrap}
 html body .admin-shell .nq-reports.gl-reports .nq-stat-value .gl-num{direction:ltr;unicode-bidi:isolate}
 html body .admin-shell .nq-reports.gl-reports .nq-stat-value small{font-size:12px;color:var(--mut);font-weight:500}
 html body .admin-shell .nq-reports.gl-reports .nq-stat-value.big{font-size:28px!important}
-html body .admin-shell .nq-reports.gl-reports .nq-stat-value.c-red{color:#c2401a!important}
+html body .admin-shell .nq-reports.gl-reports .nq-stat-value.c-red{color:var(--s-bad)!important}
 html body .admin-shell .nq-reports.gl-reports :is(.c-brown,.c-green,.c-blue,.c-amber){color:var(--gl-or)}
-html body .admin-shell .nq-reports.gl-reports .c-red{color:#c2401a}
+html body .admin-shell .nq-reports.gl-reports .c-red{color:var(--s-bad)}
 html body .admin-shell .nq-reports.gl-reports .nq-head h3,html body .admin-shell .nq-reports.gl-reports .nq-h3{font-size:16px!important;font-weight:600;letter-spacing:-.2px}
-html body .admin-shell .nq-reports.gl-reports .nq-tile{padding:8px;border-radius:12px;background:rgba(255,255,255,.8)!important;border:1px solid var(--gl-edge);box-shadow:0 2px 6px rgba(0,0,0,.05);color:var(--gl-or)!important}
-html body .admin-shell .nq-reports.gl-reports .nq-badge,html body .admin-shell .nq-reports.gl-reports .nq-best,html body .admin-shell .nq-reports.gl-reports .nq-live{background:var(--gl-or-tint);color:#c4501f}
-html body .admin-shell .nq-reports.gl-reports .nq-badge:is(.success,.info){background:var(--gl-or-tint);color:#c4501f}
-html body .admin-shell .nq-reports.gl-reports .nq-badge:is(.warning,.danger,.neutral){background:rgba(0,0,0,.06);color:#3a3a3c}
-html body .admin-shell .nq-reports.gl-reports .nq-box{border-radius:20px;background:var(--gl-well);border:1px solid var(--gl-edge)}
-html body .admin-shell .nq-reports.gl-reports .nq-box:is(.green,.brown){background:linear-gradient(160deg,rgba(255,255,255,.8),rgba(253,236,226,.75));border-color:var(--gl-edge)}
-html body .admin-shell .nq-reports.gl-reports .nq-box:is(.green,.brown) b{color:#c4501f}
+html body .admin-shell .nq-reports.gl-reports .nq-tile{padding:8px;border-radius:var(--s-r-sm);background:var(--s-card)!important;border:1px solid var(--gl-edge);box-shadow:0 2px 6px rgba(0,0,0,.05);color:var(--gl-or)!important}
+html body .admin-shell .nq-reports.gl-reports .nq-badge,html body .admin-shell .nq-reports.gl-reports .nq-best,html body .admin-shell .nq-reports.gl-reports .nq-live{background:var(--gl-or-tint);color:var(--s-accent-ink)}
+html body .admin-shell .nq-reports.gl-reports .nq-badge:is(.success,.info){background:var(--gl-or-tint);color:var(--s-accent-ink)}
+html body .admin-shell .nq-reports.gl-reports .nq-badge:is(.warning,.danger,.neutral){background:var(--s-well);color:var(--s-ink2)}
+html body .admin-shell .nq-reports.gl-reports .nq-box{border-radius:var(--s-r-md);background:var(--gl-well);border:1px solid var(--gl-edge)}
+html body .admin-shell .nq-reports.gl-reports .nq-box:is(.green,.brown){background:linear-gradient(160deg,var(--s-card),var(--s-card));border-color:var(--gl-edge)}
+html body .admin-shell .nq-reports.gl-reports .nq-box:is(.green,.brown) b{color:var(--s-accent-ink)}
 html body .admin-shell .nq-reports.gl-reports .nq-box.red{background:var(--gl-well);border-color:var(--gl-edge)}
-html body .admin-shell .nq-reports.gl-reports .nq-box.red b{color:#3a3a3c}
-html body .admin-shell .nq-reports.gl-reports .nq-meter,html body .admin-shell .nq-reports.gl-reports .nq-bar{background:rgba(0,0,0,.06);height:10px}
+html body .admin-shell .nq-reports.gl-reports .nq-box.red b{color:var(--s-ink2)}
+html body .admin-shell .nq-reports.gl-reports .nq-meter,html body .admin-shell .nq-reports.gl-reports .nq-bar{background:var(--s-well);height:10px}
 html body .admin-shell .nq-reports.gl-reports .nq-meter i,html body .admin-shell .nq-reports.gl-reports .nq-bar i{background:var(--gl-hatch),var(--gl-or)!important;animation:none}
 html body .admin-shell .nq-reports.gl-reports .nq-rank:not(.best) .nq-bar i{background:var(--gl-or-soft)!important}
-html body .admin-shell .nq-reports.gl-reports .nq-rank{border-radius:18px;background:var(--gl-well);border:1px solid var(--gl-edge)}
-html body .admin-shell .nq-reports.gl-reports .nq-rank.best{background:linear-gradient(160deg,rgba(255,255,255,.85),rgba(253,236,226,.8));border-color:var(--gl-edge)}
-html body .admin-shell .nq-reports.gl-reports .nq-rank-no{border-radius:9px;background:rgba(0,0,0,.05)}
+html body .admin-shell .nq-reports.gl-reports .nq-rank{border-radius:var(--s-r-md);background:var(--gl-well);border:1px solid var(--gl-edge)}
+html body .admin-shell .nq-reports.gl-reports .nq-rank.best{background:linear-gradient(160deg,var(--s-card),var(--s-card));border-color:var(--gl-edge)}
+html body .admin-shell .nq-reports.gl-reports .nq-rank-no{border-radius:var(--s-r-sm);background:var(--s-well)}
 html body .admin-shell .nq-reports.gl-reports .nq-rank.best .nq-rank-no{background:var(--gl-or);color:#fff}
-html body .admin-shell .nq-reports.gl-reports .nq-late{border-radius:16px;background:var(--gl-well);border:1px solid var(--gl-edge)}
+html body .admin-shell .nq-reports.gl-reports .nq-late{border-radius:var(--s-r-md);background:var(--gl-well);border:1px solid var(--gl-edge)}
 html body .admin-shell .nq-reports.gl-reports .nq-late-icon{background:var(--gl-or-tint);color:var(--gl-or)}
-html body .admin-shell .nq-reports.gl-reports .nq-link{border-radius:999px;border:1.5px solid var(--gl-edge);background:rgba(255,255,255,.6);color:var(--gl-or)}
-html body .admin-shell .nq-reports.gl-reports .nq-keys i{border-radius:4px}
-html body .admin-shell .nq-reports.gl-reports .recharts-cartesian-axis-tick text{fill:#8e8e93}
-html body .admin-shell .nq-reports.gl-reports .recharts-default-tooltip{border-radius:14px!important}
-html body .admin-shell .nq-reports.gl-reports .acc-tabs{background:rgba(0,0,0,.045);border:1.5px solid rgba(255,255,255,.7);border-radius:999px;box-shadow:inset 0 1px 2px rgba(0,0,0,.06);width:max-content;max-width:100%;overflow-x:auto}
-html body .admin-shell .nq-reports.gl-reports .acc-tabs a{border-radius:999px;font-weight:500;color:var(--mut)}
-html body .admin-shell .nq-reports.gl-reports .acc-tabs a.is-on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.1)}
-html body .admin-shell .nq-reports.gl-reports .nq-top h1{font-size:30px!important;font-weight:700;letter-spacing:-.6px}
+html body .admin-shell .nq-reports.gl-reports .nq-link{border-radius:var(--s-r-full);border:1.5px solid var(--gl-edge);background:var(--s-well);color:var(--gl-or)}
+html body .admin-shell .nq-reports.gl-reports .nq-keys i{border-radius:var(--s-r-xs)}
+html body .admin-shell .nq-reports.gl-reports .recharts-cartesian-axis-tick text{fill:var(--s-mute)}
+html body .admin-shell .nq-reports.gl-reports .recharts-default-tooltip{border-radius:var(--s-r-md)!important}
+html body .admin-shell .nq-reports.gl-reports .acc-tabs{background:var(--s-well);border:1.5px solid var(--s-line);border-radius:var(--s-r-full);box-shadow:inset 0 1px 2px rgba(0,0,0,.06);width:max-content;max-width:100%;overflow-x:auto}
+html body .admin-shell .nq-reports.gl-reports .acc-tabs a{border-radius:var(--s-r-full);font-weight:500;color:var(--mut)}
+html body .admin-shell .nq-reports.gl-reports .acc-tabs a.is-on{background:var(--s-card);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+html body .admin-shell .nq-reports.gl-reports .nq-top h1{font-size:28px!important;font-weight:700;letter-spacing:-.6px}
 html body .admin-shell .nq-reports.gl-reports .gl-top-actions button,html body .admin-shell .nq-reports.gl-reports .gl-top-actions a{font-size:13px!important}
 html body .admin-shell .nq-reports.gl-reports .gl-seg button{font-size:13px!important;font-weight:400;min-height:0}
 html body .admin-shell .nq-reports.gl-reports .gl-seg button.on{font-weight:600}
-@media (max-width:640px){html body .admin-shell .nq-reports.gl-reports .nq-card{padding:16px;border-radius:22px}}
+@media (max-width:640px){html body .admin-shell .nq-reports.gl-reports .nq-card{padding:16px;border-radius:var(--s-r-lg)}}
 @media print{.gl-top-actions{display:none!important}}
 
 /* Orders report */
 html body .admin-shell .nq-reports .or-card{display:flex;flex-direction:column;gap:18px;min-width:0}
 html body .admin-shell .nq-reports .or-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}
-html body .admin-shell .nq-reports .or-kpi{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.95);box-shadow:0 6px 18px -14px rgba(0,0,0,.3);min-width:0}
-html body .admin-shell .nq-reports .or-kpi>span{font-size:12px!important;color:#8e8e93}
-html body .admin-shell .nq-reports .or-kpi b{font-size:22px!important;font-weight:700;color:#1d1d1f;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-html body .admin-shell .nq-reports .or-kpi b small{font-size:12px!important;color:#8e8e93;font-weight:500}
-html body .admin-shell .nq-reports .or-kpi>small{font-size:11.5px!important;color:#8e8e93}
-html body .admin-shell .nq-reports .or-kpi.hi{background:linear-gradient(160deg,rgba(239,115,66,.14),rgba(239,115,66,.04));border-color:rgba(239,115,66,.25)}
-html body .admin-shell .nq-reports .or-kpi.hi b{color:#c4501f}
+html body .admin-shell .nq-reports .or-kpi{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:var(--s-r-md);background:var(--s-card);border:1px solid var(--s-line);box-shadow:0 6px 18px -14px rgba(0,0,0,.3);min-width:0}
+html body .admin-shell .nq-reports .or-kpi>span{font-size:12px!important;color:var(--s-mute)}
+html body .admin-shell .nq-reports .or-kpi b{font-size:22px!important;font-weight:700;color:var(--s-ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+html body .admin-shell .nq-reports .or-kpi b small{font-size:12px!important;color:var(--s-mute);font-weight:500}
+html body .admin-shell .nq-reports .or-kpi>small{font-size:12px!important;color:var(--s-mute)}
+html body .admin-shell .nq-reports .or-kpi.hi{background:linear-gradient(160deg,var(--s-accent-soft),var(--s-accent-soft));border-color:var(--s-line)}
+html body .admin-shell .nq-reports .or-kpi.hi b{color:var(--s-accent-ink)}
 html body .admin-shell .nq-reports .or-sources{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 html body .admin-shell .nq-reports .or-sources::-webkit-scrollbar{display:none}
-html body .admin-shell .nq-reports .or-sources button{position:relative;overflow:hidden;flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 14px 12px;border-radius:14px;border:1px solid rgba(0,0,0,.06);background:rgba(255,255,255,.75);cursor:pointer;font:inherit;text-align:start;min-width:110px}
-html body .admin-shell .nq-reports .or-sources button b{font-size:13px!important;color:#1d1d1f}
-html body .admin-shell .nq-reports .or-sources button span{font-size:11.5px!important;color:#8e8e93;white-space:nowrap}
-html body .admin-shell .nq-reports .or-sources button i{position:absolute;inset-inline-start:0;bottom:0;height:3px;background:#ef7342;border-radius:3px;opacity:.55}
-html body .admin-shell .nq-reports .or-sources button.on{background:#ef7342;border-color:#ef7342}
+html body .admin-shell .nq-reports .or-sources button{position:relative;overflow:hidden;flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 14px 12px;border-radius:var(--s-r-md);border:1px solid var(--s-line);background:var(--s-card);cursor:pointer;font:inherit;text-align:start;min-width:110px}
+html body .admin-shell .nq-reports .or-sources button b{font-size:13px!important;color:var(--s-ink)}
+html body .admin-shell .nq-reports .or-sources button span{font-size:12px!important;color:var(--s-mute);white-space:nowrap}
+html body .admin-shell .nq-reports .or-sources button i{position:absolute;inset-inline-start:0;bottom:0;height:3px;background:var(--s-accent);border-radius:3px;opacity:.55}
+html body .admin-shell .nq-reports .or-sources button.on{background:var(--s-accent);border-color:var(--s-accent)}
 html body .admin-shell .nq-reports .or-sources button.on b,html body .admin-shell .nq-reports .or-sources button.on span{color:#fff}
-html body .admin-shell .nq-reports .or-sources button.on i{background:#fff}
-html body .admin-shell .nq-reports .or-table-wrap{overflow:auto;max-height:520px;border-radius:14px;border:1px solid rgba(0,0,0,.06);background:rgba(255,255,255,.6)}
+html body .admin-shell .nq-reports .or-sources button.on i{background:var(--s-card)}
+html body .admin-shell .nq-reports .or-table-wrap{overflow:auto;max-height:520px;border-radius:var(--s-r-md);border:1px solid var(--s-line);background:var(--s-well)}
 html body .admin-shell .nq-reports .or-table{width:100%;border-collapse:collapse;font-size:13px;min-width:720px}
-html body .admin-shell .nq-reports .or-table th{position:sticky;top:0;z-index:1;background:#f7f7f8;text-align:start;font-weight:600;font-size:12px!important;color:#6e6e73;padding:10px 12px;white-space:nowrap}
-html body .admin-shell .nq-reports .or-table td{padding:10px 12px;border-top:1px solid rgba(0,0,0,.05);white-space:nowrap;font-variant-numeric:tabular-nums;color:#1d1d1f}
-html body .admin-shell .nq-reports .or-table td a{color:#c4501f;font-weight:600;text-decoration:none}
-html body .admin-shell .nq-reports .or-table tr.dead td{color:#aeaeb2}
-html body .admin-shell .nq-reports .or-table tfoot td{position:sticky;bottom:0;background:#fff4ee;font-weight:700;border-top:1px solid rgba(239,115,66,.25)}
-html body .admin-shell .nq-reports .or-src{padding:3px 9px;border-radius:999px;background:rgba(0,0,0,.05);font-size:12px}
-html body .admin-shell .nq-reports .or-st{padding:3px 9px;border-radius:999px;font-size:12px;background:rgba(239,115,66,.1);color:#c4501f}
-html body .admin-shell .nq-reports .or-st.st-delivered{background:rgba(52,199,89,.12);color:#1f8a3e}
-html body .admin-shell .nq-reports .or-st.st-cancelled,html body .admin-shell .nq-reports .or-st.st-returned{background:rgba(0,0,0,.05);color:#8e8e93}
-html body .admin-shell .nq-reports .or-profit{font-weight:700;color:#c4501f}
-html body .admin-shell .nq-reports .or-profit em{font-style:normal;color:#8e8e93;margin-inline-start:2px}
-html body .admin-shell .nq-reports .or-profit small{margin-inline-start:6px;font-size:10.5px!important;font-weight:500;color:#8e8e93}
-html body .admin-shell .nq-reports .or-dcost{color:#b3261e;white-space:nowrap}
-html body .admin-shell .nq-reports .or-dcost small{margin-inline-start:6px;font-size:10.5px!important;color:#8e8e93}
-html body .admin-shell .nq-reports .or-note{font-size:12px!important;color:#8e8e93;margin:0}
-html body .admin-shell .nq-reports .or-ads{padding:14px 16px;border-radius:16px;background:rgba(239,115,66,.06);border:1px dashed rgba(239,115,66,.3);display:flex;flex-direction:column;gap:12px}
-html body .admin-shell .nq-reports .or-ads.empty{background:rgba(0,0,0,.025);border-color:rgba(0,0,0,.1)}
-html body .admin-shell .nq-reports .or-ads-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#c4501f}
-html body .admin-shell .nq-reports .or-ads-head b{font-size:14px!important;color:#1d1d1f}
-html body .admin-shell .nq-reports .or-ads-head span{font-size:12px!important;color:#8e8e93}
-html body .admin-shell .nq-reports .or-ads-head a{color:#c4501f;font-weight:600}
+html body .admin-shell .nq-reports .or-table th{position:sticky;top:0;z-index:1;background:var(--s-well);text-align:start;font-weight:600;font-size:12px!important;color:var(--s-mute);padding:10px 12px;white-space:nowrap}
+html body .admin-shell .nq-reports .or-table td{padding:10px 12px;border-top:1px solid var(--s-line);white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--s-ink)}
+html body .admin-shell .nq-reports .or-table td a{color:var(--s-accent-ink);font-weight:600;text-decoration:none}
+html body .admin-shell .nq-reports .or-table tr.dead td{color:var(--s-mute)}
+html body .admin-shell .nq-reports .or-table tfoot td{position:sticky;bottom:0;background:var(--s-well);font-weight:700;border-top:1px solid var(--s-line)}
+html body .admin-shell .nq-reports .or-src{padding:3px 9px;border-radius:var(--s-r-full);background:var(--s-well);font-size:12px}
+html body .admin-shell .nq-reports .or-st{padding:3px 9px;border-radius:var(--s-r-full);font-size:12px;background:var(--s-accent-soft);color:var(--s-accent-ink)}
+html body .admin-shell .nq-reports .or-st.st-delivered{background:var(--s-ok-soft);color:var(--s-ok)}
+html body .admin-shell .nq-reports .or-st.st-cancelled,html body .admin-shell .nq-reports .or-st.st-returned{background:var(--s-well);color:var(--s-mute)}
+html body .admin-shell .nq-reports .or-profit{font-weight:700;color:var(--s-accent-ink)}
+html body .admin-shell .nq-reports .or-profit em{font-style:normal;color:var(--s-mute);margin-inline-start:2px}
+html body .admin-shell .nq-reports .or-profit small{margin-inline-start:6px;font-size:12px!important;font-weight:500;color:var(--s-mute)}
+html body .admin-shell .nq-reports .or-dcost{color:var(--s-bad);white-space:nowrap}
+html body .admin-shell .nq-reports .or-dcost small{margin-inline-start:6px;font-size:12px!important;color:var(--s-mute)}
+html body .admin-shell .nq-reports .or-note{font-size:12px!important;color:var(--s-mute);margin:0}
+html body .admin-shell .nq-reports .or-ads{padding:14px 16px;border-radius:var(--s-r-md);background:var(--s-accent-soft);border:1px dashed var(--s-line);display:flex;flex-direction:column;gap:12px}
+html body .admin-shell .nq-reports .or-ads.empty{background:var(--s-well);border-color:var(--s-line)}
+html body .admin-shell .nq-reports .or-ads-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--s-accent-ink)}
+html body .admin-shell .nq-reports .or-ads-head b{font-size:14px!important;color:var(--s-ink)}
+html body .admin-shell .nq-reports .or-ads-head span{font-size:12px!important;color:var(--s-mute)}
+html body .admin-shell .nq-reports .or-ads-head a{color:var(--s-accent-ink);font-weight:600}
 html body .admin-shell .nq-reports .or-ads-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
 html body .admin-shell .nq-reports .or-ads-grid>div{display:flex;flex-direction:column;gap:2px;min-width:0}
-html body .admin-shell .nq-reports .or-ads-grid span{font-size:12px!important;color:#8e8e93}
-html body .admin-shell .nq-reports .or-ads-grid b{font-size:18px!important;font-weight:700;color:#1d1d1f;font-variant-numeric:tabular-nums}
-html body .admin-shell .nq-reports .or-ads-grid b small{font-size:11px!important;color:#8e8e93;font-weight:500}
-html body .admin-shell .nq-reports .or-ads-grid .good b{color:#1f8a3e}
-html body .admin-shell .nq-reports .or-ads-grid .bad b{color:#d92d20}
+html body .admin-shell .nq-reports .or-ads-grid span{font-size:12px!important;color:var(--s-mute)}
+html body .admin-shell .nq-reports .or-ads-grid b{font-size:18px!important;font-weight:700;color:var(--s-ink);font-variant-numeric:tabular-nums}
+html body .admin-shell .nq-reports .or-ads-grid b small{font-size:12px!important;color:var(--s-mute);font-weight:500}
+html body .admin-shell .nq-reports .or-ads-grid .good b{color:var(--s-ok)}
+html body .admin-shell .nq-reports .or-ads-grid .bad b{color:var(--s-bad)}
 html body .admin-shell .nq-reports .or-ads-form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px}
 html body .admin-shell .nq-reports .or-ads-form label{display:flex;flex-direction:column;gap:4px;min-width:0}
-html body .admin-shell .nq-reports .or-ads-form label>span:first-child{font-size:12px!important;color:#8e8e93}
+html body .admin-shell .nq-reports .or-ads-form label>span:first-child{font-size:12px!important;color:var(--s-mute)}
 html body .admin-shell .nq-reports .or-ads-amount{flex:1 1 200px}
-html body .admin-shell .nq-reports .or-ads-input{display:flex;height:44px;border-radius:12px;background:#fff;border:1px solid rgba(0,0,0,.1);overflow:hidden}
-html body .admin-shell .nq-reports .or-ads-input input{flex:1;min-width:0;border:0;outline:0;padding:0 12px;font:inherit;font-size:18px;font-weight:700;color:#1d1d1f;background:transparent;font-variant-numeric:tabular-nums}
-html body .admin-shell .nq-reports .or-ads-input button{border:0;background:#ef7342;color:#fff;font:inherit;font-weight:700;padding:0 14px;cursor:pointer;min-width:52px}
+html body .admin-shell .nq-reports .or-ads-input{display:flex;height:44px;border-radius:var(--s-r-sm);background:var(--s-card);border:1px solid var(--s-line);overflow:hidden}
+html body .admin-shell .nq-reports .or-ads-input input{flex:1;min-width:0;border:0;outline:0;padding:0 12px;font:inherit;font-size:18px;font-weight:700;color:var(--s-ink);background:transparent;font-variant-numeric:tabular-nums}
+html body .admin-shell .nq-reports .or-ads-input button{border:0;background:var(--s-accent);color:#fff;font:inherit;font-weight:700;padding:0 14px;cursor:pointer;min-width:52px}
 html body .admin-shell .nq-reports .or-ads-rate{flex:0 1 120px}
-html body .admin-shell .nq-reports .or-ads-rate input{height:44px;border-radius:12px;border:1px solid rgba(0,0,0,.1);padding:0 10px;font:inherit;background:#fff;color:#1d1d1f;width:100%}
-html body .admin-shell .nq-reports .or-ads-clear{height:44px;padding:0 14px;border-radius:12px;border:0;background:rgba(0,0,0,.05);color:#6e6e73;font:inherit;cursor:pointer}
+html body .admin-shell .nq-reports .or-ads-rate input{height:44px;border-radius:var(--s-r-sm);border:1px solid var(--s-line);padding:0 10px;font:inherit;background:var(--s-card);color:var(--s-ink);width:100%}
+html body .admin-shell .nq-reports .or-ads-clear{height:44px;padding:0 14px;border-radius:var(--s-r-sm);border:0;background:var(--s-well);color:var(--s-mute);font:inherit;cursor:pointer}

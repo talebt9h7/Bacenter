@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Pages already opened (or fetched on hover in the admin) are reused for a short while, so going back and forth is instant.
+  // Saving anything in the admin calls router.refresh(), which clears this.
+  experimental: { staleTimes: { dynamic: 30, static: 60 } },
   allowedDevOrigins: ['192.168.0.191'],
   async headers() {
     return [

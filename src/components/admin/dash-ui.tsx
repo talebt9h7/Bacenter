@@ -134,7 +134,7 @@ export function TrendChart({ labels, series, extra, format = iqd, emptyText, hei
     <div className="dash-chart-plot" onPointerMove={move} onPointerLeave={() => setHover(null)}>
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={series.map(s => s.label).join(', ')}>
         <defs>{series.filter(s => s.area).map(s => <linearGradient key={s.key} id={`grad-${s.key}`} x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor={s.color} stopOpacity=".26" /><stop offset="100%" stopColor={s.color} stopOpacity="0" /></linearGradient>)}</defs>
-        {soft ? labels.map((_, i) => i % every === 0 || i === n - 1 ? <line key={i} x1={x(i)} x2={x(i)} y1="0" y2={H - 22} className="dash-vline" vectorEffect="non-scaling-stroke" /> : null)
+        {soft ? labels.map((_, i) => (i % every === 0 && n - 1 - i >= every * 0.6) || i === n - 1 ? <line key={i} x1={x(i)} x2={x(i)} y1="0" y2={H - 22} className="dash-vline" vectorEffect="non-scaling-stroke" /> : null)
           : ticks.map((t, i) => <line key={i} x1="0" x2={W} y1={y(t)} y2={y(t)} className="dash-gridline" vectorEffect="non-scaling-stroke" />)}
         {series.map((s, index) => <g key={s.key}>
           {s.area && <path d={`${path(s.values)} L${x(n - 1)},${y(0)} L${x(0)},${y(0)} Z`} className="dash-area" fill={`url(#grad-${s.key})`} />}
@@ -150,7 +150,7 @@ export function TrendChart({ labels, series, extra, format = iqd, emptyText, hei
           {extra?.map(e => <span key={e.label}><i className="sw orders" />{e.label} <strong>{(e.format ?? fmt)(e.values[hover] ?? 0)}</strong></span>)}
         </div>
       </>}
-      <div className="dash-chart-x">{labels.map((label, i) => i % every === 0 || i === n - 1 ? <span key={i} style={{ left: `${(x(i) / W) * 100}%` }}>{label.length > 7 ? label.slice(5) : label}</span> : null)}</div>
+      <div className="dash-chart-x">{labels.map((label, i) => (i % every === 0 && n - 1 - i >= every * 0.6) || i === n - 1 ? <span key={i} style={{ left: `${(x(i) / W) * 100}%` }}>{label.length > 7 ? label.slice(5) : label}</span> : null)}</div>
     </div>
   </div>;
 }

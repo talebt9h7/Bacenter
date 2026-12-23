@@ -24,23 +24,11 @@ export function Num({ value, format = 'int' }: { value: number; format?: NumForm
   return <span className="gl-num" data-count={value} data-format={format}>{formatters[format](value)}</span>;
 }
 
-/** Entrance, drawing and counting for everything inside the dashboard root. Re-runs when `key` changes (new period). */
+/** Draws the chart lines once when a page opens or its period changes. Figures and cards are shown at once: nothing waits for motion. */
 export function useGlassMotion(root: RefObject<HTMLElement | null>, key: string) {
   useIso(() => {
     if (!root.current || reduced()) return;
-    const ctx = gsap.context(() => {
-      gsap.from('.gl-card, .dash-card, .nq-card, .dash-kpi, .dash-pnl, .acc-card, .acc-kpi, .admin-card, .admin-stat, .ob-card', { y: 22, opacity: 0, scale: 0.985, duration: 0.75, ease: 'power3.out', stagger: (i: number) => Math.min(i * 0.045, 0.6), clearProps: 'transform,opacity' });
-      root.current!.querySelectorAll<HTMLElement>('.gl-num[data-count]').forEach(el => {
-        const target = Number(el.dataset.count) || 0, f = formatters[(el.dataset.format as NumFormat) || 'int'];
-        const o = { v: 0 };
-        gsap.to(o, { v: target, duration: 1.15, ease: 'power2.out', delay: 0.15, onUpdate: () => { el.textContent = f(el.dataset.format === 'int' || el.dataset.format === 'iqd' ? Math.round(o.v) : o.v); } });
-      });
-      drawPaths(root.current!.querySelectorAll<SVGPathElement>('.gl-draw'), 0.25);
-      gsap.from('.gl-fade', { opacity: 0, duration: 1, delay: 0.55, ease: 'power1.out' });
-      gsap.from('.gl-bar', { scaleY: 0, transformOrigin: '50% 100%', duration: 0.7, ease: 'back.out(1.5)', stagger: 0.012, delay: 0.25 });
-      gsap.from('.gl-hbar', { scaleX: 0, duration: 0.9, ease: 'power3.out', stagger: 0.08, delay: 0.35 });
-      gsap.from('.gl-pop', { scale: 0, opacity: 0, duration: 0.5, ease: 'back.out(2)', delay: 1.1, stagger: 0.05 });
-    }, root);
+    const ctx = gsap.context(() => drawPaths(root.current!.querySelectorAll<SVGPathElement>('.gl-draw')), root);
     return () => ctx.revert();
   }, [key]);
 }
@@ -49,7 +37,7 @@ function drawPaths(paths: Iterable<SVGPathElement>, delay = 0) {
   for (const path of paths) {
     const length = path.getTotalLength?.() ?? 0;
     if (!length) continue;
-    gsap.fromTo(path, { strokeDasharray: length, strokeDashoffset: length }, { strokeDashoffset: 0, duration: 1.4, ease: 'power2.inOut', delay, onComplete: () => { path.style.strokeDasharray = ''; path.style.strokeDashoffset = ''; } });
+    gsap.fromTo(path, { strokeDasharray: length, strokeDashoffset: length }, { strokeDashoffset: 0, duration: 0.5, ease: 'power2.out', delay, onComplete: () => { path.style.strokeDasharray = ''; path.style.strokeDashoffset = ''; } });
   }
 }
 
@@ -66,23 +54,18 @@ export function PeriodSwitch({ items, active, today, fromDay, toDay, custom, lan
   const [pending, start] = useTransition();
   const [open, setOpen] = useState(false);
   const [from, setFrom] = useState(fromDay || today), [to, setTo] = useState(toDay || today);
-  const wrap = useRef<HTMLDivElement>(null), pill = useRef<HTMLSpanElement>(null), first = useRef(true);
+  const wrap = useRef<HTMLDivElement>(null);
   const tt = (en: string, ar: string) => lang === 'ar' ? ar : en;
   useEffect(() => { onPending(pending); }, [pending, onPending]);
+  // Narrow screens scroll the row sideways: keep the chosen period in view.
   useIso(() => {
-    const box = wrap.current, indicator = pill.current;
-    const on = box?.querySelector<HTMLElement>(`[data-key="${custom ? '__custom' : active}"]`);
-    if (!box || !indicator || !on) return;
-    const x = on.offsetLeft, width = on.offsetWidth;
-    if (box.scrollWidth > box.clientWidth) box.scrollLeft += on.getBoundingClientRect().left - box.getBoundingClientRect().left - (box.clientWidth - on.offsetWidth) / 2;
-    if (first.current || reduced()) { gsap.set(indicator, { x, width, opacity: 1 }); first.current = false; }
-    else gsap.to(indicator, { x, width, duration: 0.45, ease: 'power3.out' });
+    const box = wrap.current, on = box?.querySelector<HTMLElement>('.on');
+    if (box && on && box.scrollWidth > box.clientWidth) box.scrollLeft += on.getBoundingClientRect().left - box.getBoundingClientRect().left - (box.clientWidth - on.offsetWidth) / 2;
   }, [active, custom]);
   const go = (href: string) => start(() => router.push(href, { scroll: false }));
   const shortDay = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString(lang === 'ar' ? 'ar-IQ-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'short' });
   return <div className="gl-period">
     <div className="gl-seg" ref={wrap} role="tablist" aria-label={tt('Period', 'الفترة')}>
-      <span className="gl-seg-pill" ref={pill} aria-hidden="true" />
       {items.map(item => <button key={item.key} type="button" role="tab" data-key={item.key} aria-selected={!custom && active === item.key} className={!custom && active === item.key ? 'on' : ''} onClick={() => go(item.href)}>{item.label}</button>)}
       <button type="button" data-key="__custom" className={`gl-seg-cal ${custom ? 'on' : ''}`} aria-expanded={open} aria-label={tt('Pick dates', 'اختيار تاريخ')} onClick={() => setOpen(v => !v)}>
         <CalendarDays size={15} />{custom && <span>{fromDay === toDay ? shortDay(fromDay) : `${shortDay(fromDay)} – ${shortDay(toDay)}`}</span>}
@@ -123,14 +106,14 @@ export function HeroChart({ labels, tabs, lang, emptyText }: { labels: string[];
     gsap.fromTo(svg.current.querySelectorAll('.gl-fade'), { opacity: 0 }, { opacity: 1, duration: 0.8, delay: 0.3 });
   }, [tab]);
   const every = Math.max(1, Math.ceil(n / 7));
-  const tick = (i: number) => (i % every === 0 && n - 1 - i >= every * 0.6) || i === n - 1;
+  const tick = (i: number) => (i % every === 0 && n - 1 - i >= every * 0.95) || i === n - 1;
   const move = (event: React.PointerEvent<HTMLDivElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
     setHover(Math.round(Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width)) * (n - 1)));
   };
   const has = s.values.some(v => v);
   const fx = x(focus), fy = y(s.values[focus] ?? 0);
-  const label = (key: string) => key.length > 7 ? new Date(`${key}T12:00:00Z`).toLocaleDateString(lang === 'ar' ? 'ar-IQ-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'short' }) : new Date(`${key}-15T12:00:00Z`).toLocaleDateString(lang === 'ar' ? 'ar-IQ' : 'en-GB', { month: 'short', year: '2-digit' });
+  const label = (key: string) => key.length > 7 ? new Date(`${key}T12:00:00Z`).toLocaleDateString(lang === 'ar' ? 'ar-IQ-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'short' }) : new Date(`${key}-15T12:00:00Z`).toLocaleDateString(lang === 'ar' ? 'ar-IQ-u-nu-latn' : 'en-GB', { month: 'short', year: '2-digit' });
   return <div className="gl-hero-chart">
     {tabs.length > 1 && <div className="gl-tabs" role="tablist">{tabs.map((t, i) => <button key={t.key} type="button" role="tab" aria-selected={i === tab} className={i === tab ? 'on' : ''} onClick={() => setTab(i)}>{t.label}</button>)}</div>}
     {!has ? <p className="gl-empty">{emptyText}</p> : <div className="gl-plot" dir="ltr" onPointerMove={move} onPointerLeave={() => setHover(null)}>
@@ -152,7 +135,7 @@ export function HeroChart({ labels, tabs, lang, emptyText }: { labels: string[];
         <strong>{s.format(s.values[focus] ?? 0)}</strong>
         <small>{label(labels[focus])}{s.compare ? ` · ${s.compareLabel} ${s.format(s.compare[focus] ?? 0)}` : ''}{s.second ? ` · ${s.second.label} ${s.format(s.second.values[focus] ?? 0)}` : ''}</small>
       </div>
-      <div className="gl-x">{labels.map((key, i) => tick(i) ? <span key={i} style={{ left: `${(x(i) / W) * 100}%` }}>{label(key)}</span> : null)}</div>
+      <div className="gl-x">{labels.map((key, i) => tick(i) ? <span key={i} style={{ left: `${(x(i) / W) * 100}%` }}>{key.length > 7 ? `${Number(key.slice(8))}/${Number(key.slice(5, 7))}` : label(key)}</span> : null)}</div>
     </div>}
   </div>;
 }
@@ -225,18 +208,3 @@ export function GlassScope({ className, motionKey, children }: { className: stri
   return <main ref={root} className={className}>{children}</main>;
 }
 
-/** Brings the card entrance to every other admin page when it opens (pages with their own glass motion are skipped). */
-export function GlassRouteMotion() {
-  const pathname = usePathname();
-  useIso(() => {
-    if (reduced()) return;
-    const page = document.querySelector<HTMLElement>('.admin-main .admin-page');
-    if (!page || page.matches('.gl-page, .gl-dash, .gl-reports')) return;
-    const ctx = gsap.context(() => {
-      const items = page.querySelectorAll(':scope > *');
-      gsap.from(items, { y: 18, opacity: 0, duration: 0.6, ease: 'power3.out', stagger: (i: number) => Math.min(i * 0.035, 0.5), clearProps: 'transform,opacity' });
-    }, page);
-    return () => ctx.revert();
-  }, [pathname]);
-  return null;
-}

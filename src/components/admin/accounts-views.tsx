@@ -113,7 +113,7 @@ function AssignCourier({ couriers, orderIds }: { couriers: CourierDTO[]; orderId
     try { await api('/api/admin/accounts/assign-courier', { method: 'POST', json: { courierId: Number(courierId), orderIds } }); router.refresh(); }
     catch (e) { window.alert(e instanceof Error ? e.message : 'ما انربطت.'); } finally { setBusy(false); }
   }
-  return <div className="acc-chips" style={{ marginTop: 8, alignItems: 'center' }}><select value={courierId} onChange={e => setCourierId(e.target.value)} style={{ height: 32, borderRadius: 8, border: '1px solid #dcd8d2', padding: '0 8px', font: 'inherit' }}>{couriers.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select><button className="admin-btn admin-btn-primary admin-btn-sm" disabled={busy} onClick={() => void run()}>{busy ? <LoaderCircle size={13} className="spin" /> : null} اربطهم كلهم</button></div>;
+  return <div className="acc-chips" style={{ marginTop: 8, alignItems: 'center' }}><select value={courierId} onChange={e => setCourierId(e.target.value)} style={{ height: 32, borderRadius: 8, border: '1px solid var(--s-line)', padding: '0 8px', font: 'inherit' }}>{couriers.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select><button className="admin-btn admin-btn-primary admin-btn-sm" disabled={busy} onClick={() => void run()}>{busy ? <LoaderCircle size={13} className="spin" /> : null} اربطهم كلهم</button></div>;
 }
 
 function RefChips({ list }: { list: Ref[] }) {

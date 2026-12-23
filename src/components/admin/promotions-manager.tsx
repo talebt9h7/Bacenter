@@ -111,7 +111,7 @@ export function PromotionsManager({ promotions, products, categories, performanc
             <td>{scopeText(p)}</td>
             <td><span className={`dash-chip ${statusLabel[p.status][2]}`}>{statusLabel[p.status][ar ? 1 : 0]}</span></td>
             <td className="promo-when">
-              <small>{new Date(start).toLocaleString(ar ? 'ar-IQ' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Baghdad' })} → {new Date(end).toLocaleString(ar ? 'ar-IQ' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Baghdad' })}</small>
+              <small>{new Date(start).toLocaleString(ar ? 'ar-IQ-u-nu-latn' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Baghdad' })} → {new Date(end).toLocaleString(ar ? 'ar-IQ-u-nu-latn' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Baghdad' })}</small>
               <span className="promo-progress"><i style={{ width: `${progress}%` }} /></span>
               <small className="promo-left">{p.status === 'live' ? tt(`Ends in ${span(end - now, false)}`, `ينتهي خلال ${span(end - now, true)}`) : p.status === 'scheduled' ? tt(`Starts in ${span(start - now, false)}`, `يبدي خلال ${span(start - now, true)}`) : p.status === 'ended' ? tt('Ended', 'انتهى') : tt('Paused', 'متوقف')}</small>
             </td>
@@ -189,7 +189,7 @@ function PromotionEditor({ now, draft: initial, products, categories, onClose, o
           <label className="admin-field"><span>{tt('Ends (Baghdad time)', 'ينتهي (بتوقيت بغداد)')}</span><input type="datetime-local" value={d.end} onChange={e => set({ end: e.target.value })} /></label>
         </div>
         <div className="promo-durations"><span><Timer size={14} /> {tt('Run for', 'المدة')}:</span>{DURATIONS.map(([hours, en, arText]) => <button key={hours} type="button" className={Math.abs(durationHours - hours) < 0.1 ? 'active' : ''} onClick={() => set({ end: toLocal(startMs + hours * HOUR) })}>{ar ? arText : en}</button>)}</div>
-        <p className={`promo-summary ${endMs <= startMs ? 'bad' : ''}`}>{endMs <= startMs ? tt('The end must be after the start.', 'لازم النهاية تكون بعد البداية.') : tt(`Runs for ${span(endMs - startMs, false)}, until ${new Date(endMs).toLocaleString('en-GB', { dateStyle: 'full', timeStyle: 'short', timeZone: 'Asia/Baghdad' })}.`, `مدة العرض ${span(endMs - startMs, true)}، لغاية ${new Date(endMs).toLocaleString('ar-IQ', { dateStyle: 'full', timeStyle: 'short', timeZone: 'Asia/Baghdad' })}.`)}</p>
+        <p className={`promo-summary ${endMs <= startMs ? 'bad' : ''}`}>{endMs <= startMs ? tt('The end must be after the start.', 'لازم النهاية تكون بعد البداية.') : tt(`Runs for ${span(endMs - startMs, false)}, until ${new Date(endMs).toLocaleString('en-GB', { dateStyle: 'full', timeStyle: 'short', timeZone: 'Asia/Baghdad' })}.`, `مدة العرض ${span(endMs - startMs, true)}، لغاية ${new Date(endMs).toLocaleString('ar-IQ-u-nu-latn', { dateStyle: 'full', timeStyle: 'short', timeZone: 'Asia/Baghdad' })}.`)}</p>
       </section>
 
       <section>
