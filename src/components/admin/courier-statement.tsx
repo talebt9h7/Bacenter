@@ -20,6 +20,8 @@ function KindPill({ kind, resolved, resolution }: { kind: string; resolved?: boo
   if (kind === 'match') return <span className="acc-pill ok"><Check size={13} /> مطابق</span>;
   if (kind === 'old') return <span className="acc-pill muted"><History size={13} /> سستم قديم</span>;
   if (resolution === 'ignore') return <span className="acc-pill muted"><X size={13} /> ملغي</span>;
+  if (resolution === 'system') return <span className="acc-pill ok"><Check size={13} /> مبلغ النظام</span>;
+  if (resolution === 'accept') return <span className="acc-pill ok"><Check size={13} /> مبلغ الكشف</span>;
   if (resolved) return <span className="acc-pill ok"><Check size={13} /> انحل</span>;
   if (kind === 'diff') return <span className="acc-pill warn"><AlertTriangle size={13} /> مختلف</span>;
   return <span className="acc-pill danger"><X size={13} /> {kind === 'dup' ? 'مكرر' : 'ما إله طلب'}</span>;
@@ -44,7 +46,7 @@ export function StatementLines({ rows, onReopen }: { rows: Line[]; onReopen?: (i
     <div className="acc-wrap stm-scroll"><table className="acc-table"><thead><tr><th>ت</th><th>النتيجة</th><th>الوصل</th><th>الطلب</th><th className="num">المبلغ</th><th className="num">الأجور</th><th className="num">الصافي</th></tr></thead><tbody>
       {active.rows.map(r => <tr key={r.serial}>
         <td>{r.serial}</td>
-        <td><KindPill kind={r.kind} resolved={r.resolved} resolution={r.resolution} />{r.reason && <><br /><small className="acc-muted">{r.reason}</small></>}{onReopen && r.id && (r.resolution === 'accept' || r.resolution === 'ignore') && <><br /><button type="button" className="admin-btn admin-btn-ghost admin-btn-sm" onClick={() => onReopen(r.id!, r.waybill)}><Undo2 size={13} /> تراجع</button></>}</td>
+        <td><KindPill kind={r.kind} resolved={r.resolved} resolution={r.resolution} />{r.reason && <><br /><small className="acc-muted">{r.reason}</small></>}{onReopen && r.id && ['accept', 'system', 'ignore'].includes(r.resolution ?? '') && <><br /><button type="button" className="admin-btn admin-btn-ghost admin-btn-sm" onClick={() => onReopen(r.id!, r.waybill)}><Undo2 size={13} /> تراجع</button></>}</td>
         <td><bdi dir="ltr">{r.waybill}</bdi><br /><small className="acc-muted"><bdi dir="ltr">{r.phone}</bdi> · {day(r.date)}{r.governorate ? ` · ${r.governorate}` : ''}</small></td>
         <td>{r.order ? <><Link className="admin-strong-link" href={`/admin/orders/${r.order.id}`} target="_blank">{r.order.reference}</Link><br /><small className="acc-muted">{r.order.name}{r.order.paymentMethod && r.order.paymentMethod !== 'cod' ? ` · ${paymentMethodNames[r.order.paymentMethod] ?? r.order.paymentMethod}` : ''}</small></> : '—'}{r.note && <><br /><small className="acc-muted">{r.note}</small></>}</td>
         <td className="num">{n(r.amount)}{r.oldAmount != null && <><br /><small className="acc-muted"><s>{n(r.oldAmount)}</s></small></>}</td>
@@ -120,17 +122,18 @@ export function StatementReview({ rows, canManage, onDone, onError }: { rows: St
   const router = useRouter();
   const [busy, setBusy] = useState<number | null>(null);
   if (!rows.length) return null;
-  async function act(row: StatementLine, body: { action: 'recheck' | 'accept' | 'ignore' } | { action: 'link'; reference: string }) {
+  async function act(row: StatementLine, body: { action: 'recheck' | 'accept' | 'system' | 'ignore' } | { action: 'link'; reference: string }) {
     setBusy(row.id);
     try { const r = await api<{ resolved: boolean; message: string }>(`/api/admin/accounts/statements/rows/${row.id}`, { method: 'PATCH', json: body }); if (r.resolved) onDone(r.message); else onError(new Error(r.message)); router.refresh(); }
     catch (e) { onError(e); } finally { setBusy(null); }
   }
   const link = (row: StatementLine) => { const reference = window.prompt(`رقم الطلب للوصل ${row.waybill}`, 'UR-'); if (reference?.trim()) void act(row, { action: 'link', reference }); };
   const accept = (row: StatementLine) => { if (window.confirm(`اعتماد مبلغ الكشف ${n(row.amount)} للوصل ${row.waybill}؟\nالفرق ينشال من حساب الشركة، وما تطالبها بيه بعد.`)) void act(row, { action: 'accept' }); };
+  const system = (row: StatementLine) => { if (window.confirm(`اعتماد مبلغ النظام للطلب ${row.reference}؟\nالطلب يصير مستلم بسعره بالنظام، والفرق عن الكشف (${n(row.amount)}) يبقى بحساب الشركة.`)) void act(row, { action: 'system' }); };
   const ignore = (row: StatementLine) => { if (window.confirm(`إلغاء الوصل ${row.waybill} من المراجعة؟\nاستخدمه إذا مبلغه محسوب من قبل بالنظام. ما يتغير أي طلب ولا حساب.`)) void act(row, { action: 'ignore' }); };
   return <section className="acc-card">
     <h2><AlertTriangle size={17} /> وصولات تحتاج مراجعة <small>{rows.length}</small></h2>
-    <p className="acc-muted">إذا غيّرت سعر الطلب اضغط «إعادة فحص». إذا الوصل محسوب من قبل بالنظام اضغط «إلغاء». و«اعتماد مبلغ الكشف» يشيل الفرق من حساب الشركة.</p>
+    <p className="acc-muted">إذا غيّرت سعر الطلب اضغط «إعادة فحص». إذا الوصل محسوب من قبل بالنظام اضغط «إلغاء». «اعتماد مبلغ الكشف» يشيل الفرق من حساب الشركة، و«اعتماد مبلغ النظام» يخليه بحسابها.</p>
     <div className="stm-review">{rows.map(r => <article key={r.id}>
       <header><KindPill kind={r.kind} /><strong><bdi dir="ltr">{r.waybill}</bdi></strong><Link className="admin-link" href={`/admin/accounts/couriers/${r.settlementId}`}>كشف {r.settlementId}</Link></header>
       <p>{r.orderId ? <><Link className="admin-strong-link" href={`/admin/orders/${r.orderId}`}>{r.reference}</Link> · {r.orderName} · </> : null}<bdi dir="ltr">{r.phone}</bdi> · {day(r.date)}{r.note ? ` · ${r.note}` : ''}</p>
@@ -139,6 +142,7 @@ export function StatementReview({ rows, canManage, onDone, onError }: { rows: St
         {r.orderId ? <button type="button" className="admin-btn admin-btn-ghost admin-btn-sm" disabled={busy !== null} onClick={() => void act(r, { action: 'recheck' })}>{busy === r.id ? <LoaderCircle size={13} className="spin" /> : <RefreshCw size={13} />} إعادة فحص</button>
           : r.kind !== 'dup' && <button type="button" className="admin-btn admin-btn-ghost admin-btn-sm" disabled={busy !== null} onClick={() => link(r)}><Link2 size={13} /> ربط بطلب</button>}
         <button type="button" className="admin-btn admin-btn-ghost admin-btn-sm" disabled={busy !== null} onClick={() => accept(r)}><Check size={13} /> اعتماد مبلغ الكشف</button>
+        {r.orderId && r.amount > 0 && <button type="button" className="admin-btn admin-btn-ghost admin-btn-sm" disabled={busy !== null} onClick={() => system(r)}><Check size={13} /> اعتماد مبلغ النظام</button>}
         {!r.orderId && <button type="button" className="admin-btn admin-btn-ghost admin-btn-sm" disabled={busy !== null} onClick={() => ignore(r)}><X size={13} /> إلغاء</button>}
       </div>}
     </article>)}</div>

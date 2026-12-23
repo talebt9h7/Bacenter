@@ -153,7 +153,9 @@ export async function undoSettlement(settlementId: number) {
   });
 }
 
-export type RowAction = { action: 'recheck' } | { action: 'link'; reference: string } | { action: 'accept' } | { action: 'ignore' } | { action: 'reopen' };
+/** Separates a line's reason from the difference left on the company when the store's amount stands. */
+const KEPT = ' · ';
+export type RowAction = { action: 'recheck' } | { action: 'link'; reference: string } | { action: 'accept' } | { action: 'system' } | { action: 'ignore' } | { action: 'reopen' };
 
 /** Settles one line that needed review, after the order was corrected, linked, or the difference accepted. */
 export async function resolveRow(rowId: number, input: RowAction) {
@@ -189,37 +191,43 @@ export async function resolveRow(rowId: number, input: RowAction) {
       await tx.update(courierStatementRows).set({ kind: 'match', reason: '', orderId: order.id, orderBefore: snapshot(order), resolvedAt: new Date(), resolution: input.action }).where(eq(courierStatementRows.id, rowId));
       return { resolved: true, message: `الوصل صار مطابق ويه ${order.reference}.` };
     }
-    if (input.action !== 'accept') {
+    if (input.action !== 'accept' && input.action !== 'system') {
       if (order && result) await tx.update(courierStatementRows).set({ kind: 'diff', reason: result.reason, orderId: order.id }).where(eq(courierStatementRows.id, rowId));
       return { resolved: false, message: order && result ? `بعده مختلف: ${result.reason}.` : 'ما إله طلب. اربطه برقم الطلب أو اعتمد الفرق.' };
     }
-    // Accept: the company's figure stands, and the rest leaves its balance as an adjustment.
+    if (input.action === 'system') {
+      if (!order) throw new AccountsError('هذا الوصل ما إله طلب بالنظام. اضغط «إلغاء» إذا محسوب من قبل.');
+      if (!line.amountIqd && order.paymentMethod === 'cod') throw new AccountsError('الشركة ما سلمت أي مبلغ عن هذا الطلب، فما يصير «مستلم». خليه بالمراجعة لحد ما ينحل.');
+    }
+    // 'accept': the company's figure stands, and the rest leaves its balance as an adjustment.
+    // 'system': the store's figure stands, and the rest stays on the company's balance.
     const settles = !!order && DELIVERABLE.includes(order.status);
     if (order && !settles && order.status !== 'returned' && order.status !== 'cancelled') throw new AccountsError(`أكّد الطلب ${order.reference} أول.`);
     const owed = !order ? 0 : settles ? courierNet({ ...order, status: 'delivered', paymentStatus: 'unpaid', settlementId: null, courierId: statement.courierId, courierFeeIqd: line.feeIqd }) : courierNet({ ...order, settlementId: null });
     const extra = owed - (line.amountIqd - line.feeIqd);
     let movementId: number | null = null;
-    if (extra) {
+    if (extra && input.action === 'accept') {
       const account = `courier:${statement.courierId}`;
       const [movement] = await tx.insert(moneyMovements).values({ kind: 'adjustment', fromAccount: extra > 0 ? account : null, toAccount: extra < 0 ? account : null, amountIqd: Math.abs(extra), movedAt: settlement.settledAt, note: `فرق وصل ${line.waybill}${order ? ` · ${order.reference}` : ''}` }).returning();
       movementId = movement.id;
     }
     if (order && settles) await closeOrder(tx, order, closing);
-    await tx.update(courierStatementRows).set({ orderBefore: order && settles ? snapshot(order) : null, movementId, resolvedAt: new Date(), resolution: 'accept' }).where(eq(courierStatementRows.id, rowId));
-    return { resolved: true, message: 'اعتمدت مبلغ الكشف وانسد الوصل.' };
+    await tx.update(courierStatementRows).set({ orderBefore: order && settles ? snapshot(order) : null, movementId, resolvedAt: new Date(), resolution: input.action, ...(input.action === 'system' && extra ? { reason: `${line.reason}${KEPT}${extra > 0 ? 'باقي على الشركة' : 'زايد من الشركة'} ${fmt(Math.abs(extra))}` } : {}) }).where(eq(courierStatementRows.id, rowId));
+    if (input.action === 'accept') return { resolved: true, message: 'اعتمدت مبلغ الكشف وانسد الوصل.' };
+    return { resolved: true, message: extra > 0 ? `اعتمدت مبلغ النظام. ${fmt(extra)} باقية بحساب الشركة.` : extra < 0 ? `اعتمدت مبلغ النظام. ${fmt(-extra)} زايدة للشركة بحسابها.` : 'اعتمدت مبلغ النظام وانسد الوصل.' };
   });
 }
 
 /** Undoes accepting or dismissing a line: its order, its adjustment and its place in the review list. */
 async function reopenRow(tx: Tx, line: typeof courierStatementRows.$inferSelect) {
-  if (!line.resolvedAt || (line.resolution !== 'accept' && line.resolution !== 'ignore')) throw new AccountsError('هذا الوصل ما ينرجع للمراجعة.');
+  if (!line.resolvedAt || !['accept', 'system', 'ignore'].includes(line.resolution ?? '')) throw new AccountsError('هذا الوصل ما ينرجع للمراجعة.');
   if (line.orderId && line.orderBefore) {
     const [statement] = await tx.select().from(courierStatements).where(eq(courierStatements.id, line.statementId));
     const [o] = await tx.select().from(orders).where(eq(orders.id, line.orderId)).for('update');
     if (o && o.settlementId === statement.settlementId) await restoreOrder(tx, o, line.orderBefore as Snapshot, `Courier waybill ${line.waybill} back to review`);
   }
   if (line.movementId) await tx.delete(moneyMovements).where(eq(moneyMovements.id, line.movementId));
-  await tx.update(courierStatementRows).set({ orderBefore: null, movementId: null, resolvedAt: null, resolution: null }).where(eq(courierStatementRows.id, line.id));
+  await tx.update(courierStatementRows).set({ orderBefore: null, movementId: null, resolvedAt: null, resolution: null, reason: line.reason.split(KEPT)[0] }).where(eq(courierStatementRows.id, line.id));
   return { resolved: true, message: 'رجع الوصل لقائمة المراجعة.' };
 }
 
