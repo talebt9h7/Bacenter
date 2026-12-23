@@ -8,10 +8,11 @@ export const metadata = { title: 'كشف شركة التوصيل' };
 export const dynamic = 'force-dynamic';
 
 export default async function SettlementPage({ params }: { params: Promise<{ id: string }> }) {
-  if (!(await accountsAccess())) redirect('/admin');
+  const access = await accountsAccess();
+  if (!access) redirect('/admin');
   const id = Number((await params).id);
   const [data, statement] = await Promise.all([settlementDetail(id), statementOf(id)]);
   if (!data) notFound();
   const s = data.settlement;
-  return <SettlementView data={{ settlement: { id: s.id, expectedIqd: s.expectedIqd, receivedIqd: s.receivedIqd, account: s.account, settledAt: s.settledAt.toISOString(), note: s.note }, courierName: data.courier?.name ?? '', orders: data.orders, statement }} />;
+  return <SettlementView canManage={access.canManage} data={{ settlement: { id: s.id, expectedIqd: s.expectedIqd, receivedIqd: s.receivedIqd, account: s.account, settledAt: s.settledAt.toISOString(), note: s.note }, courierName: data.courier?.name ?? '', orders: data.orders, statement }} />;
 }

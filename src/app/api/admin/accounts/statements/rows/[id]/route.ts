@@ -10,7 +10,7 @@ export async function PATCH(request: NextRequest, { params }: Context) {
   if (!Number.isInteger(id)) return bad('الوصل غير موجود.');
   let input: RowAction;
   if (body.action === 'link') { if (typeof body.reference !== 'string' || !body.reference.trim()) return bad('اكتب رقم الطلب.'); input = { action: 'link', reference: body.reference.slice(0, 40) }; }
-  else if (body.action === 'recheck' || body.action === 'accept') input = { action: body.action };
+  else if (body.action === 'recheck' || body.action === 'accept' || body.action === 'ignore' || body.action === 'reopen') input = { action: body.action };
   else return bad('إجراء غير معروف.');
   try {
     const result = await resolveRow(id, input);

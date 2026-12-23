@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
-import { AlertTriangle, Check, FileUp, History, Link2, LoaderCircle, RefreshCw, X } from 'lucide-react';
+import { AlertTriangle, Check, FileUp, History, Link2, LoaderCircle, RefreshCw, Undo2, X } from 'lucide-react';
 import { api } from './ui';
 import { groupInt } from '@/lib/number-format';
 import { accountNames, paymentMethodNames } from '@/lib/accounts-rules';
@@ -14,22 +14,24 @@ const signed = (v: number) => v < 0 ? `−${n(-v)}` : n(v);
 const day = (iso: string) => iso.slice(0, 10).split('-').reverse().join('/');
 const statementDay = (iso: string) => new Date(Date.parse(iso) + 3 * 3600_000).toISOString().slice(0, 10);
 
-type Line = { serial: number; waybill: string; phone: string; governorate: string; date: string; amount: number; oldAmount: number | null; fee: number; note: string; kind: string; reason: string; order: { id: number; reference: string; name: string; paymentMethod?: string; status?: string } | null; resolved?: boolean };
+type Line = { serial: number; waybill: string; phone: string; governorate: string; date: string; amount: number; oldAmount: number | null; fee: number; note: string; kind: string; reason: string; order: { id: number; reference: string; name: string; paymentMethod?: string; status?: string } | null; id?: number; resolved?: boolean; resolution?: string | null };
 
-function KindPill({ kind, resolved }: { kind: string; resolved?: boolean }) {
+function KindPill({ kind, resolved, resolution }: { kind: string; resolved?: boolean; resolution?: string | null }) {
   if (kind === 'match') return <span className="acc-pill ok"><Check size={13} /> مطابق</span>;
   if (kind === 'old') return <span className="acc-pill muted"><History size={13} /> سستم قديم</span>;
+  if (resolution === 'ignore') return <span className="acc-pill muted"><X size={13} /> ملغي</span>;
   if (resolved) return <span className="acc-pill ok"><Check size={13} /> انحل</span>;
   if (kind === 'diff') return <span className="acc-pill warn"><AlertTriangle size={13} /> مختلف</span>;
   return <span className="acc-pill danger"><X size={13} /> {kind === 'dup' ? 'مكرر' : 'ما إله طلب'}</span>;
 }
 
 /** Statement lines with their tick, shared by the review before saving and the saved statement page. */
-export function StatementLines({ rows }: { rows: Line[] }) {
+export function StatementLines({ rows, onReopen }: { rows: Line[]; onReopen?: (id: number, waybill: string) => void }) {
   const review = (r: Line) => !r.resolved && r.kind !== 'match' && r.kind !== 'old';
   const groups: { key: string; label: string; test: (r: Line) => boolean }[] = [
     { key: 'review', label: 'تحتاج مراجعة', test: review },
-    { key: 'match', label: 'مطابق', test: r => r.kind === 'match' || (!!r.resolved && r.kind !== 'old') },
+    { key: 'match', label: 'مطابق', test: r => r.kind === 'match' },
+    { key: 'done', label: 'انحلت', test: r => !!r.resolved && r.kind !== 'match' && r.kind !== 'old' },
     { key: 'old', label: 'سستم قديم', test: r => r.kind === 'old' },
     { key: 'all', label: 'الكل', test: () => true },
   ];
@@ -42,7 +44,7 @@ export function StatementLines({ rows }: { rows: Line[] }) {
     <div className="acc-wrap stm-scroll"><table className="acc-table"><thead><tr><th>ت</th><th>النتيجة</th><th>الوصل</th><th>الطلب</th><th className="num">المبلغ</th><th className="num">الأجور</th><th className="num">الصافي</th></tr></thead><tbody>
       {active.rows.map(r => <tr key={r.serial}>
         <td>{r.serial}</td>
-        <td><KindPill kind={r.kind} resolved={r.resolved} />{r.reason && <><br /><small className="acc-muted">{r.reason}</small></>}</td>
+        <td><KindPill kind={r.kind} resolved={r.resolved} resolution={r.resolution} />{r.reason && <><br /><small className="acc-muted">{r.reason}</small></>}{onReopen && r.id && (r.resolution === 'accept' || r.resolution === 'ignore') && <><br /><button type="button" className="admin-btn admin-btn-ghost admin-btn-sm" onClick={() => onReopen(r.id!, r.waybill)}><Undo2 size={13} /> تراجع</button></>}</td>
         <td><bdi dir="ltr">{r.waybill}</bdi><br /><small className="acc-muted"><bdi dir="ltr">{r.phone}</bdi> · {day(r.date)}{r.governorate ? ` · ${r.governorate}` : ''}</small></td>
         <td>{r.order ? <><Link className="admin-strong-link" href={`/admin/orders/${r.order.id}`} target="_blank">{r.order.reference}</Link><br /><small className="acc-muted">{r.order.name}{r.order.paymentMethod && r.order.paymentMethod !== 'cod' ? ` · ${paymentMethodNames[r.order.paymentMethod] ?? r.order.paymentMethod}` : ''}</small></> : '—'}{r.note && <><br /><small className="acc-muted">{r.note}</small></>}</td>
         <td className="num">{n(r.amount)}{r.oldAmount != null && <><br /><small className="acc-muted"><s>{n(r.oldAmount)}</s></small></>}</td>
@@ -118,16 +120,17 @@ export function StatementReview({ rows, canManage, onDone, onError }: { rows: St
   const router = useRouter();
   const [busy, setBusy] = useState<number | null>(null);
   if (!rows.length) return null;
-  async function act(row: StatementLine, body: { action: 'recheck' | 'accept' } | { action: 'link'; reference: string }) {
+  async function act(row: StatementLine, body: { action: 'recheck' | 'accept' | 'ignore' } | { action: 'link'; reference: string }) {
     setBusy(row.id);
     try { const r = await api<{ resolved: boolean; message: string }>(`/api/admin/accounts/statements/rows/${row.id}`, { method: 'PATCH', json: body }); if (r.resolved) onDone(r.message); else onError(new Error(r.message)); router.refresh(); }
     catch (e) { onError(e); } finally { setBusy(null); }
   }
   const link = (row: StatementLine) => { const reference = window.prompt(`رقم الطلب للوصل ${row.waybill}`, 'UR-'); if (reference?.trim()) void act(row, { action: 'link', reference }); };
   const accept = (row: StatementLine) => { if (window.confirm(`اعتماد مبلغ الكشف ${n(row.amount)} للوصل ${row.waybill}؟\nالفرق ينشال من حساب الشركة، وما تطالبها بيه بعد.`)) void act(row, { action: 'accept' }); };
+  const ignore = (row: StatementLine) => { if (window.confirm(`إلغاء الوصل ${row.waybill} من المراجعة؟\nاستخدمه إذا مبلغه محسوب من قبل بالنظام. ما يتغير أي طلب ولا حساب.`)) void act(row, { action: 'ignore' }); };
   return <section className="acc-card">
     <h2><AlertTriangle size={17} /> وصولات تحتاج مراجعة <small>{rows.length}</small></h2>
-    <p className="acc-muted">صحّح الطلب واضغط «إعادة فحص»، أو اربط الوصل بطلبه، أو اعتمد مبلغ الكشف. لحد ما تنحل، الفرق يبقى بحساب الشركة.</p>
+    <p className="acc-muted">إذا غيّرت سعر الطلب اضغط «إعادة فحص». إذا الوصل محسوب من قبل بالنظام اضغط «إلغاء». و«اعتماد مبلغ الكشف» يشيل الفرق من حساب الشركة.</p>
     <div className="stm-review">{rows.map(r => <article key={r.id}>
       <header><KindPill kind={r.kind} /><strong><bdi dir="ltr">{r.waybill}</bdi></strong><Link className="admin-link" href={`/admin/accounts/couriers/${r.settlementId}`}>كشف {r.settlementId}</Link></header>
       <p>{r.orderId ? <><Link className="admin-strong-link" href={`/admin/orders/${r.orderId}`}>{r.reference}</Link> · {r.orderName} · </> : null}<bdi dir="ltr">{r.phone}</bdi> · {day(r.date)}{r.note ? ` · ${r.note}` : ''}</p>
@@ -136,6 +139,7 @@ export function StatementReview({ rows, canManage, onDone, onError }: { rows: St
         {r.orderId ? <button type="button" className="admin-btn admin-btn-ghost admin-btn-sm" disabled={busy !== null} onClick={() => void act(r, { action: 'recheck' })}>{busy === r.id ? <LoaderCircle size={13} className="spin" /> : <RefreshCw size={13} />} إعادة فحص</button>
           : r.kind !== 'dup' && <button type="button" className="admin-btn admin-btn-ghost admin-btn-sm" disabled={busy !== null} onClick={() => link(r)}><Link2 size={13} /> ربط بطلب</button>}
         <button type="button" className="admin-btn admin-btn-ghost admin-btn-sm" disabled={busy !== null} onClick={() => accept(r)}><Check size={13} /> اعتماد مبلغ الكشف</button>
+        {!r.orderId && <button type="button" className="admin-btn admin-btn-ghost admin-btn-sm" disabled={busy !== null} onClick={() => ignore(r)}><X size={13} /> إلغاء</button>}
       </div>}
     </article>)}</div>
   </section>;

@@ -264,16 +264,23 @@ function CourierModal({ courier, onClose, onSaved }: { courier: CourierDTO | nul
   </Modal>;
 }
 
-export function SettlementView({ data }: { data: { settlement: { id: number; expectedIqd: number; receivedIqd: number; account: string; settledAt: string; note: string | null }; courierName: string; orders: { id: number; reference: string; name: string; governorate: string; status: string; paymentMethod: string; collected: number; fee: number; net: number }[]; statement?: { statementNo: string; statementAt: string; gross: number; fees: number; net: number; oldNet: number; rows: StatementLine[] } | null } }) {
+export function SettlementView({ data, canManage }: { canManage: boolean; data: { settlement: { id: number; expectedIqd: number; receivedIqd: number; account: string; settledAt: string; note: string | null }; courierName: string; orders: { id: number; reference: string; name: string; governorate: string; status: string; paymentMethod: string; collected: number; fee: number; net: number }[]; statement?: { statementNo: string; statementAt: string; gross: number; fees: number; net: number; oldNet: number; rows: StatementLine[] } | null } }) {
   const root = useRef<HTMLElement>(null);
   useGlassMotion(root, String(data.settlement.id));
   const s = data.settlement;
+  const router = useRouter();
+  const { flash, success, fail } = useFlash();
+  async function reopen(id: number, waybill: string) {
+    if (!window.confirm(`ترجيع الوصل ${waybill} لقائمة المراجعة؟`)) return;
+    try { const r = await api<{ message: string }>(`/api/admin/accounts/statements/rows/${id}`, { method: 'PATCH', json: { action: 'reopen' } }); success(r.message); router.refresh(); } catch (e) { fail(e); }
+  }
   return <main ref={root} className="admin-page gl-page">
     <AccountsTabs />
     <div className="acc-head"><div><Link href="/admin/accounts/couriers" className="admin-link">← شركات التوصيل</Link><h1>كشف رقم {s.id} · {data.courierName}</h1><p>{d(s.settledAt)} · دخلت إلى {accountNames[s.account as MoneyAccount] ?? s.account}{s.note ? ` · ${s.note}` : ''}</p></div><div className="acc-actions"><button className="admin-btn admin-btn-ghost" onClick={() => window.print()}>طباعة</button></div></div>
+    {flash}
     <div className="acc-sum"><div><span>طلبات</span><strong>{data.orders.length}</strong></div><div><span>المتوقع</span><strong>{n(s.expectedIqd)}</strong></div><div><span>المستلم</span><strong>{n(s.receivedIqd)}</strong></div><div><span>الفرق</span><strong className={s.receivedIqd - s.expectedIqd ? 'acc-out' : ''}>{n(s.receivedIqd - s.expectedIqd)}</strong></div></div>
     {data.statement && <section className="acc-card"><h2>كشف الشركة <bdi dir="ltr">{data.statement.statementNo}</bdi> <small>{data.statement.rows.length} وصل · صافي {n(data.statement.net)}{data.statement.oldNet ? ` · سستم قديم ${n(data.statement.oldNet)}` : ''}</small></h2>
-      <StatementLines rows={data.statement.rows.map(r => ({ ...r, order: r.orderId ? { id: r.orderId, reference: r.reference ?? '', name: r.orderName ?? '' } : null }))} /></section>}
+      <StatementLines onReopen={canManage ? (id, waybill) => void reopen(id, waybill) : undefined} rows={data.statement.rows.map(r => ({ ...r, order: r.orderId ? { id: r.orderId, reference: r.reference ?? '', name: r.orderName ?? '' } : null }))} /></section>}
     <section className="acc-card"><div className="acc-wrap"><table className="acc-table"><thead><tr><th>الطلب</th><th>الزبون</th><th>المحافظة</th><th>الحالة</th><th className="num">استلموا</th><th className="num">أجور</th><th className="num">الصافي</th></tr></thead><tbody>
       {data.orders.map(o => <tr key={o.id}><td><Link className="admin-strong-link" href={`/admin/orders/${o.id}`}>{o.reference}</Link></td><td>{o.name}</td><td>{govName(o.governorate)}</td><td>{o.status === 'returned' ? 'راجع' : 'مسلّم'} · <small className="acc-muted">{paymentMethodNames[o.paymentMethod] ?? o.paymentMethod}</small></td><td className="num">{n(o.collected)}</td><td className="num">−{n(o.fee)}</td><td className="num"><strong>{n(o.net)}</strong></td></tr>)}
     </tbody><tfoot><tr><td colSpan={4}>المجموع</td><td className="num">{n(data.orders.reduce((a, o) => a + o.collected, 0))}</td><td className="num">−{n(data.orders.reduce((a, o) => a + o.fee, 0))}</td><td className="num">{n(s.expectedIqd)}</td></tr></tfoot></table></div></section>
