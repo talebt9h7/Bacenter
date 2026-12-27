@@ -1,0 +1,58 @@
+/* "Tell me when it's back" and the wallet finder. */
+html body .stock-alert-overlay{padding:16px}
+html body .stock-alert-overlay .modal-panel{width:min(420px,100%)!important;height:auto!important;max-height:calc(100dvh - 32px)!important;overflow:auto;border-radius:26px!important;background:#fff!important;padding:0!important}
+html body .stock-alert-overlay .modal-heading{padding:18px 20px 6px!important;border:0!important;background:transparent!important}
+html body .stock-alert-overlay .modal-heading h2{font-size:21px!important;font-weight:700!important;color:#1d1b18}
+.stock-alert-body{padding:4px 20px 22px;color:#2a2520}
+.stock-alert-piece{display:flex;flex-wrap:wrap;gap:2px 10px;margin:0 0 14px;font-size:15px}
+.stock-alert-piece span{color:#6f675d}
+.stock-alert-body form{display:grid}
+.stock-alert-body label{margin:8px 0 6px;font-size:14px;font-weight:600}
+.stock-alert-body input:not(.reviews-hp){width:100%;height:52px;padding:0 16px;border:1px solid #d9d2c7;border-radius:14px;background:#fff;font:inherit;font-size:16px;color:#1d1b18}
+[dir=rtl] .stock-alert-body #sa-phone{text-align:right}
+.stock-alert-body input:focus-visible{outline:none;border-color:#8a5a2b;box-shadow:0 0 0 3px rgba(138,90,43,.16)}
+.stock-alert-body .button{width:100%;height:54px;margin-top:18px;display:flex;align-items:center;justify-content:center;gap:8px}
+.stock-alert-body small{margin-top:10px;text-align:center;font-size:13px;color:#6f675d}
+.stock-alert-error{margin:12px 0 0;font-size:14px;color:#a5321b}
+.stock-alert-done{display:grid;justify-items:center;text-align:center;gap:6px;padding-top:8px}
+.stock-alert-done svg{color:#2f8a57}.stock-alert-done b{font-size:18px}.stock-alert-done p{margin:0;font-size:15px;color:#5c554c}
+html body main.product-page .buy-actions .stock-alert-main{flex:1 1 auto;width:auto!important;min-width:0;display:flex!important;align-items:center;justify-content:center;gap:9px}
+html body main.product-page .sold-out-line{margin:0 0 10px;font-size:15px;color:#6f675d}
+html body .product-card .stock-alert-card{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:44px;margin-top:10px;padding:0 10px;border:1px solid #8a5a2b;border-radius:999px;background:transparent;color:#74491f;font:inherit;font-size:13px!important;line-height:1.3!important;font-weight:600;white-space:nowrap;cursor:pointer}
+html body .product-card .stock-alert-card svg{width:15px;height:15px;flex:none}
+html body .product-card .stock-alert-card:hover{background:#74491f;color:#fff}
+
+.wf-banner{display:flex;align-items:center;gap:16px;margin:0 0 24px;padding:18px 20px;border-radius:20px;background:#ecdcc6;color:#2a2018}
+.wf-banner>svg{flex:none;color:#74491f}.wf-banner span{flex:1;min-width:0;display:grid;gap:2px}
+.wf-banner b{font-size:17px}.wf-banner small{font-size:14px;line-height:1.55;color:#5f4d3a}
+.wf-home{padding-top:0!important;padding-bottom:0!important}
+.wf-page{max-width:1180px;margin:0 auto;padding:36px var(--page-gutter,22px) 80px;color:#2a2018}
+.wf-intro h1{margin:0;font-size:clamp(32px,6vw,46px);line-height:1.15}
+.wf-intro p{margin:8px 0 28px;font-size:16px;line-height:1.7;color:#5f554a}
+.wf-layout{display:grid;gap:28px}
+.wf-layout>*{min-width:0}
+.wf-questions{display:grid;gap:22px;align-content:start}
+.wf-questions fieldset{margin:0;padding:0;border:0;min-width:0}
+.wf-questions legend{display:flex;align-items:center;gap:8px;padding:0;margin-bottom:10px;font-size:17px;font-weight:700}
+.wf-questions legend em{font-style:normal;font-size:13px;font-weight:400;color:#7a7064}
+.wf-chips{display:flex;flex-wrap:wrap;gap:8px}
+.wf-chips button{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 18px;border:1px solid #d8cbb9;border-radius:999px;background:#fff;color:#2a2018;font:inherit;font-size:15px;cursor:pointer}
+.wf-chips button:hover{border-color:#8a5a2b}
+.wf-chips button.active{border-color:#74491f;background:#74491f;color:#fff;font-weight:600}
+.wf-chips button:focus-visible,.wf-results a:focus-visible,.wf-banner:focus-visible{outline:3px solid rgba(138,90,43,.4);outline-offset:2px}
+.wf-chips i{width:16px;height:16px;border-radius:50%;box-shadow:0 0 0 1px rgba(255,255,255,.7)}
+.wf-results-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.wf-results-head h2{margin:0;font-size:23px}
+.wf-results-head button{display:inline-flex;align-items:center;gap:6px;min-height:44px;border:0;background:none;color:#74491f;font:inherit;font-size:14px;cursor:pointer}
+.wf-note{margin:0 0 14px;font-size:15px;line-height:1.7;color:#5f554a}
+.wf-wait{margin:0;padding:34px 20px;border-radius:20px;background:#f4ece1;text-align:center;font-size:16px;line-height:1.7;color:#5f554a}
+.wf-results ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.wf-results li a{display:grid;grid-template-columns:132px 1fr;gap:16px;align-items:center;border:1px solid #eadfce;border-radius:20px;overflow:hidden;background:#fff}
+.wf-results li img{width:132px;height:100%;min-height:140px;object-fit:cover;background:#f5f0ea}
+.wf-info{display:grid;gap:5px;padding-block:14px;padding-inline-end:14px}
+.wf-info>b{font-size:18px}.wf-info>small{font-size:14px;color:#6f675d}.wf-info>strong{font-size:18px}
+.wf-fit{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:#4f463c}.wf-fit>span{display:inline-flex;align-items:center;gap:6px}
+/* Phones: the matches sit under the questions, so a button at the bottom of the screen takes the shopper there. */
+.wf-jump{position:sticky;bottom:14px;z-index:5;justify-self:stretch;display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;border:0;border-radius:999px;background:#1f1a15;color:#fff;font:inherit;font-size:16px;font-weight:700;box-shadow:0 8px 24px rgba(42,32,24,.28);cursor:pointer}
+.wf-results{scroll-margin-top:96px}
+@media(min-width:900px){.wf-jump{display:none}.wf-layout{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:52px}.wf-results{position:sticky;top:110px;align-self:start}}

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { mediaSrc, type Product } from '@/lib/types';
 import { ProductCard } from './product-card';
+import { WalletFinderBanner } from './wallet-finder';
 import { OwlMark } from './footer';
 import { BrandStory } from './responsible-section';
 import { useStore } from './store-provider';
@@ -86,6 +87,8 @@ export function Homepage({ products, heroBanners, highlightBanners, homepage, ca
     {enabled('highlights') && highlights.length > 0 && <section className="highlights-section" aria-label={t('Explore what’s new')}><div className="highlights-rail" ref={highlightRail}>{highlights.map(item => <Link className="highlight-card" key={item.key} href={item.href}><div className="highlight-image"><img src={mediaSrc(item.image, 480)} alt={item.title} loading="lazy" />{item.badge && <span>{item.badge}</span>}</div><h2>{item.title}<ArrowRight size={14} /></h2></Link>)}</div><button className="rail-edge-button" aria-label={t('More highlights')} onClick={() => highlightRail.current?.scrollBy({ left: 470, behavior: 'smooth' })}><ChevronRight size={21} strokeWidth={1.3} /></button></section>}
 
     {enabled('trending') && <section className="section trending-section"><div className="section-heading"><div><span className="eyebrow">{text(copy.trendingEyebrow, copy.trendingEyebrowAr)}</span><h2>{text(copy.trendingTitle, copy.trendingTitleAr)}</h2></div><div className="section-heading-actions"><Link href={copy.trendingHref} className="text-link">{text(copy.trendingLink, copy.trendingLinkAr)} <ArrowRight size={17} /></Link><div className="rail-controls"><button aria-label={t('Previous trending products')} onClick={() => productRail.current?.scrollBy({ left: -650, behavior: 'smooth' })}><ArrowLeft size={19} strokeWidth={1.3} /></button><button aria-label={t('Next trending products')} onClick={() => productRail.current?.scrollBy({ left: 650, behavior: 'smooth' })}><ArrowRight size={19} strokeWidth={1.3} /></button></div></div></div><div className="product-rail" ref={productRail}>{trending.map(product => <ProductCard key={product.id} product={product} />)}</div></section>}
+
+    <section className="section wf-home"><WalletFinderBanner /></section>
 
     {enabled('bundles') && <BundlesSection bundles={bundles.slice(0, 3)} />}
 

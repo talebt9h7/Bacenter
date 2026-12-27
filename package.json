@@ -10,7 +10,8 @@
     "perf": "bash scripts/perf.sh",
     "test:wholesale": "node scripts/wholesale-edit-test.cjs",
     "test:courier": "node scripts/courier-statement-test.cjs",
-    "test:finance": "node scripts/finance-test.cjs"
+    "test:finance": "node scripts/finance-test.cjs",
+    "test:wallet": "node scripts/wallet-finder-test.cjs"
   },
   "dependencies": {
     "@fontsource/cairo": "^5.3.0",

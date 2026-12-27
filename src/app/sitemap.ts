@@ -17,6 +17,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = (settings.canonicalBaseUrl || process.env.NEXT_PUBLIC_SITE_URL || 'https://ur-leather.shop').replace(/\/$/, '');
   const now = new Date();
   const urls: MetadataRoute.Sitemap = [{ url: `${base}/`, lastModified: now, changeFrequency: 'weekly', priority: 1 }];
+  urls.push({ url: `${base}/find-your-wallet`, lastModified: now, changeFrequency: 'weekly', priority: 0.6 });
   for (const product of products) urls.push({ url: `${base}/products/${encodeURIComponent(product.id)}`, lastModified: now, changeFrequency: 'weekly', priority: 0.8 });
   for (const category of categories.filter(c => c.active)) urls.push({ url: `${base}/products/category/${encodeURIComponent(category.id)}`, lastModified: now, changeFrequency: 'weekly', priority: 0.7 });
   for (const collection of settings.homepage.collections.filter(item => item.active)) {

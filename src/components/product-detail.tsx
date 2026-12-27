@@ -15,6 +15,7 @@ import { PromoCountdown, usePromoLive } from './promo-price';
 import { colorGroups, findVariant, hasSizes, sizeOptions, variantLabel, variantPricing } from '@/lib/variants';
 import { track } from '@/lib/track';
 import { Modal, ModalHeading } from './modal';
+import { StockAlertButton } from './stock-alert';
 // Parts that many products don't have, or that sit at the bottom of the page, load as separate chunks.
 const ProductVideo = dynamic(() => import('./product-video').then(m => m.ProductVideo));
 const BundleCard = dynamic(() => import('./bundle-card').then(m => m.BundleCard));
@@ -204,8 +205,9 @@ export function ProductDetail({ product, related, initialColor, initialSize, ban
           </div>)}
         </div>
 
+        {soldOut && <p className="sold-out-line">{sized ? (language === 'ar' ? 'نفد هذا القياس بهذا اللون' : 'Sold out in this size') : t('Sold out in this color')}</p>}
         <div className="buy-actions">
-          <button className="button button-orange product-add-to-cart" disabled={soldOut} onClick={event => void addToCart(color.id, quantity, { variantId: color.id, productId: product.id, name: product.name, nameAr: product.nameAr || product.name, color: variantLabel(color.name, color.size), colorAr: variantLabel(color.nameAr || color.name, color.sizeAr || color.size), salePriceIqd: pricing.price, originalPriceIqd: promoLive ? pricing.regular : undefined, image: primaryImage(color), capacity: sized ? null : product.capacity ?? null, stock: color.stock }, { from: [document.querySelector('.product-main-image img'), event.currentTarget], image: mediaSrc(primaryImage(color), 320) })}>{soldOut ? (sized ? (language === 'ar' ? 'نفد هذا القياس بهذا اللون' : 'Sold out in this size') : t('Sold out in this color')) : <>{language === 'ar' ? 'إضافة إلى السلة' : 'ADD TO CART'}</>}</button>
+          {soldOut ? <StockAlertButton key={color.id} variantId={color.id} product={displayName} variant={variantLabel(displayColorName(color), displaySize(color))} className="button button-orange stock-alert-main" /> : <button className="button button-orange product-add-to-cart" onClick={event => void addToCart(color.id, quantity, { variantId: color.id, productId: product.id, name: product.name, nameAr: product.nameAr || product.name, color: variantLabel(color.name, color.size), colorAr: variantLabel(color.nameAr || color.name, color.sizeAr || color.size), salePriceIqd: pricing.price, originalPriceIqd: promoLive ? pricing.regular : undefined, image: primaryImage(color), capacity: sized ? null : product.capacity ?? null, stock: color.stock }, { from: [document.querySelector('.product-main-image img'), event.currentTarget], image: mediaSrc(primaryImage(color), 320) })}>{language === 'ar' ? 'إضافة إلى السلة' : 'ADD TO CART'}</button>}
           <a
             className="button button-orange whatsapp-inquiry-button is-icon"
             aria-label={language === 'ar' ? 'استفسر عبر الواتساب' : 'Ask via WhatsApp'}

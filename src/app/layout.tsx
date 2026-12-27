@@ -25,6 +25,7 @@ import './product-buy.css';
 import './promo-bar.css';
 import './offers-section.css';
 import './home-grid.css';
+import './stock-wallet.css';
 
 export async function generateMetadata(): Promise<Metadata> {
   const s = await getSettings().catch(() => defaultSettings);

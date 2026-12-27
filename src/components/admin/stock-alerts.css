@@ -1,0 +1,18 @@
+/* Admin → Back-in-stock requests: one block per piece, its people listed under it. */
+.sa-groups{display:grid;gap:14px}
+.sa-group{border:1px solid var(--s-line,rgba(127,127,127,.22));border-radius:16px;overflow:hidden}
+.sa-group.is-back{border-color:#2f8a57}
+.sa-head{display:flex;align-items:center;gap:12px;padding:12px 14px}
+.sa-head img{width:56px;height:56px;border-radius:12px;object-fit:cover;flex:none}
+.sa-head>div{flex:1;min-width:0;display:grid;gap:2px}
+.sa-head a{font-weight:700;font-size:15px}
+.sa-head small,.sa-who small{opacity:.65;font-size:12.5px}
+.sa-count{display:inline-flex;align-items:center;gap:5px;font-size:15px;font-variant-numeric:tabular-nums}
+.sa-group ul{list-style:none;margin:0;padding:0}
+.sa-group li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-top:1px solid var(--s-line,rgba(127,127,127,.16))}
+.sa-who{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;min-width:0}
+.sa-who a{font-variant-numeric:tabular-nums}
+.sa-actions{display:flex;gap:6px;flex:none}
+@media(max-width:700px){.sa-group li{flex-direction:column;align-items:stretch}.sa-actions>:first-child,.sa-actions>:nth-child(2){flex:1;justify-content:center}.sa-actions .admin-btn{min-height:42px}}
+.sa-tabs{margin-bottom:14px}
+@media(max-width:700px){html body .sa-tabs .admin-segmented{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));width:100%!important;height:auto!important}html body .sa-tabs .admin-segmented button{padding-inline:4px!important;white-space:normal!important;line-height:1.35;height:auto!important;min-height:46px}}

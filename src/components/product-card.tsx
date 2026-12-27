@@ -7,6 +7,7 @@ import { Plus, LoaderCircle, ShoppingBag } from 'lucide-react';
 const BagPlus = () => <span className="qa-icon" aria-hidden="true"><ShoppingBag size={18} strokeWidth={1.7} /><i><Plus size={9} strokeWidth={3} /></i></span>;
 import { mediaSrc, mediaSrcSet, primaryImage, type Product } from '@/lib/types';
 import { useStore } from './store-provider';
+import { StockAlertButton } from './stock-alert';
 import { useLanguage } from './language-provider';
 import { storeT } from '@/lib/i18n-store';
 import { PromoCountdown, usePromoLive } from './promo-price';
@@ -62,6 +63,8 @@ export function ProductCard({ product, compact = false }: { product: Product; co
       {!compact && !allSoldOut && <div className="product-swatches" aria-label={`${displayName} colors`}>
         {swatches.map(item => <button key={item.id} title={item.stock > 0 ? (language === 'ar' ? (item.nameAr || item.name) : item.name) : `${language === 'ar' ? (item.nameAr || item.name) : item.name} (${language === 'ar' ? 'نفد المخزون' : 'sold out'})`} aria-label={`${displayName}: ${language === 'ar' ? (item.nameAr || item.name) : item.name}`} aria-pressed={color.id === item.id} className={`${color.id === item.id ? 'selected' : ''} ${item.stock <= 0 ? 'swatch-sold-out' : ''}`} style={{ '--swatch': swatch(item.hex) } as React.CSSProperties} onClick={() => setColor(item)} />)}
       </div>}
+      {/* Sized products choose their size on the product page, which has the same button. */}
+      {!compact && soldOut && !sized && <StockAlertButton key={color.id} variantId={color.id} product={displayName} variant={language === 'ar' ? (color.nameAr || color.name) : color.name} className="stock-alert-card" />}
       <p className="product-card-details">{!sized && product.capacity ? `${product.capacity} · ` : ''}{displaySubtitle}</p>
     </div>
   </article>;

@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import { pgTable, serial, text, integer, timestamp, uniqueIndex, jsonb, boolean, customType, index } from 'drizzle-orm/pg-core';
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType() { return 'bytea'; } });
@@ -624,3 +625,19 @@ export const reviews = pgTable('reviews', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 }, (table) => [index('reviews_product_idx').on(table.productId, table.status)]);
+
+/** "Tell me when it's back" requests on sold-out colours (see drizzle/0041). */
+export const stockAlerts = pgTable('stock_alerts', {
+  id: serial('id').primaryKey(),
+  productId: text('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
+  variantId: integer('variant_id').references(() => productVariants.id, { onDelete: 'set null' }),
+  color: text('color').notNull().default(''),
+  colorAr: text('color_ar').notNull().default(''),
+  size: text('size').notNull().default(''),
+  sizeAr: text('size_ar').notNull().default(''),
+  name: text('name').notNull(),
+  phone: text('phone').notNull(),
+  status: text('status').notNull().default('waiting'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  contactedAt: timestamp('contacted_at'),
+}, (table) => [index('stock_alerts_status_idx').on(table.status, table.productId), index('stock_alerts_variant_idx').on(table.variantId), uniqueIndex('stock_alerts_open_unique').on(table.productId, table.color, table.size, table.phone).where(sql`status = 'waiting'`)]);
