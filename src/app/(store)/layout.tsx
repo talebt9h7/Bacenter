@@ -12,6 +12,7 @@ import { getUpcomingPromotions } from '@/lib/promotions';
 import { PromoBar, type PromoFocus } from '@/components/promo-bar';
 import { getAllProducts } from '@/lib/products';
 import { offerPricing } from '@/lib/variants';
+import '../type-system.css';
 
 export const revalidate = 60;
 /** Offers for the strip above the header, with the time they were read (the strip picks the live one before the browser clock starts). */
@@ -32,7 +33,7 @@ async function loadPromoBar() {
 }
 // The storefront's main text font, fetched alongside the page so it is ready for the first paint
 // (fonts.css uses font-display: optional, so text never switches font after it has appeared).
-const FONT_PRELOADS = ['noto-sans-arabic-arabic-400-normal', 'noto-sans-arabic-arabic-700-normal', 'noto-sans-arabic-arabic-600-normal', 'noto-sans-arabic-latin-400-normal', 'reem-kufi-arabic-700-normal'];
+const FONT_PRELOADS = ['noto-sans-arabic-arabic-400-normal', 'noto-sans-arabic-arabic-700-normal', 'noto-sans-arabic-latin-400-normal', 'noto-sans-arabic-latin-700-normal', 'reem-kufi-arabic-700-normal'];
 export default async function StoreLayout({ children }: { children: ReactNode }) {
   for (const f of FONT_PRELOADS) preload(`/fonts/${f}.woff2`, { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' });
   const [settings, tracking, promoBar] = await Promise.all([getPublicSettings(), getPublicTracking(), loadPromoBar()]);

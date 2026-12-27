@@ -1,0 +1,36 @@
+/* The storefront's one type system. Every text size, weight and typeface is decided here, on top of the older sheets.
+   Typefaces: Reem Kufi for page and section headings (the brand voice, as in the hero); Noto Sans Arabic for the rest.
+   Weights: 400 for reading, 700 for names, prices, buttons and headings.
+   Sizes: six steps. To change a size anywhere, move the element to another group; don't add a new number.
+   html:not(#_) only raises the priority over the older "!important" rules. */
+html:not(#_){--t1:13px;--t2:15px;--t3:18px;--t4:21px;--t5:27px;--t6:34px;--type-read:'Noto Sans Arabic',sans-serif;--type-head:'Reem Kufi','Noto Sans Arabic',sans-serif;--type-ink:#1f1d1a;--type-soft:#5c5248}
+@media(min-width:900px){html:not(#_){--t1:14px;--t2:16px;--t3:19px;--t4:23px;--t5:34px;--t6:44px}}
+html:not(#_) :where(#main-content,.site-header,.site-footer,.newsletter-section,.trust-strip,.modal-overlay),
+html:not(#_) :where(#main-content,.site-header,.site-footer,.newsletter-section,.trust-strip,.modal-overlay) :where(*:not(svg):not(svg *)){font-family:var(--type-read)!important}
+
+/* 1. Small print: badges, notes, legal line. Nothing on the site is smaller than this. */
+html:not(#_) :is(.breadcrumbs,.breadcrumbs *,.trust-strip span,.brand-story-inner li span,.reveal-pending>span,.product-badge,.sold-out-badge,.footer-bottom,.footer-bottom *,.shipping-link,.stock-left,.stock-left b,.detail-swatch-wrap>span,.product-card-details,.category-more-count,.hs-eyebrow,.eyebrow,.social-grid span,.card-promo-tag,.bundle-mini-save,.wf-questions em,.wf-fit,.wf-fit span,.wf-info>small,.wf-banner small,.newsletter-copy small,.newsletter-copy small a,.stock-alert-card,.product-spec-list dt,.reviews-note,.brand-latin span,.highlight-card h2){font-size:var(--t1)!important;line-height:1.6!important}
+
+/* 2. Reading text, links, fields and buttons. */
+html:not(#_) :is(.product-card-title,.product-card-price,.product-card-price *,.product-accordion summary,.product-accordion>div,.product-accordion p,.product-accordion a,.product-feature-list li,.product-spec-list dd,.product-highlights span,.product-description,.material-label,.catalog-intro p,.info-intro p,.wf-intro p,.wf-note,.footer-link-group h3,.footer-link-group>a,.catalog-category-links>a,.filter-toggle,.catalog-count,.sort-label,.catalog-toolbar select,.text-link,.hs-link,.hs-cta,.category-more-btn,.button:not(.product-add-to-cart,.stock-alert-main),.wf-jump,.wf-chips button,.wf-questions legend,.wf-banner b,.desktop-navigation>a,.utility-bar,.utility-right>button,.utility-right a,.brand-story-line,.catalog-bottom-note){font-size:var(--t2)!important}
+html:not(#_) :is(.product-accordion>div,.product-accordion p,.product-feature-list li,.product-description,.catalog-intro p,.info-intro p,.wf-intro p,.brand-story-line,.info-content p,.info-content li){line-height:1.8!important}
+
+/* 3. Names and figures that lead a block. */
+html:not(#_) :is(.wf-info>b,.wf-info>strong,.co-state h3,.reviews-list h3,.product-add-to-cart,.stock-alert-main){font-size:var(--t3)!important}
+/* 4. Sub-headings, and the price on the product page. */
+html:not(#_) :is(.product-heading .product-price,.product-heading .product-price .price-now,.product-headline,.collection-card h3,.intent-card h3,.product-bundles h3,.modal-heading h2,.bundle-tile h3,.hs-title,.hs-title a){font-size:var(--t4)!important;line-height:1.45!important}
+/* 5 and 6. Section headings and page titles, in the brand's Kufi. */
+html:not(#_) :is(.section-heading h2,.newsletter-copy h2,.product-story h2,.brand-story-inner h2,.wf-results-head h2,.product-reviews h2,.offers-section h2,.reveal-pending:is(h2),.bundles-section h2,.info-content h2){font-size:var(--t5)!important;line-height:1.35!important}
+html:not(#_) :is(.catalog-intro h1,.info-intro h1,.wf-intro h1,.mo-lookup h1,.product-heading h1,.checkout-heading h1,.bundle-detail h1){font-size:var(--t6)!important;line-height:1.3!important}
+html:not(#_) :is(.section-heading h2,.product-story h2,.brand-story-inner h2,.wf-results-head h2,.product-reviews h2,.offers-section h2,.bundles-section h2,.info-content h2,.catalog-intro h1,.info-intro h1,.wf-intro h1,.mo-lookup h1,.product-heading h1,.checkout-heading h1,.bundle-detail h1,.hs-head,.hs-head *,.ring-head,.ring-head *){font-family:var(--type-head)!important;font-weight:700!important;letter-spacing:0!important}
+
+/* Weight: what a shopper scans for is bold. */
+html:not(#_) :is(.product-card-title,.product-card-price,.product-card-price .price-now,.product-heading .product-price,.product-accordion summary,.material-label,.footer-link-group h3,.button,.product-add-to-cart,.hs-cta,.hs-title,.hs-title a,.collection-card h3,.intent-card h3,.product-headline){font-weight:700!important}
+html:not(#_) :is(.eyebrow,.hs-eyebrow,.product-card-price .price-was,.product-price .price-was){font-weight:400!important}
+/* Colour of the text people read before buying: dark enough to read outdoors. */
+html:not(#_) :is(.product-feature-list li,.product-accordion>div,.product-accordion p,.catalog-intro p,.info-intro p,.product-spec-list dt,.stock-left,.breadcrumbs,.breadcrumbs *){color:var(--type-soft)!important}
+html:not(#_) :is(.product-heading .product-price,.product-spec-list dd,.product-card:not(.is-sold-out) .product-card-price){color:var(--type-ink)!important}
+/* The newsletter line is a full sentence: Kufi is for short headings only. */
+html:not(#_) .newsletter-copy h2{font-weight:700!important}
+html:not(#_) :is(.eyebrow,.wf-questions em){color:#75685a!important}
+html:not(#_) .on-sale .price-now{color:inherit!important}
