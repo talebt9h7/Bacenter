@@ -56,3 +56,7 @@ html body .product-card .stock-alert-card:hover{background:#74491f;color:#fff}
 .wf-jump{position:sticky;bottom:14px;z-index:5;justify-self:stretch;display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;border:0;border-radius:999px;background:#1f1a15;color:#fff;font:inherit;font-size:16px;font-weight:700;box-shadow:0 8px 24px rgba(42,32,24,.28);cursor:pointer}
 .wf-results{scroll-margin-top:96px}
 @media(min-width:900px){.wf-jump{display:none}.wf-layout{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:52px}.wf-results{position:sticky;top:110px;align-self:start}}
+/* The hidden anti-spam field sits far left by default, which gives this scrolling window a sideways scrollbar in Arabic. */
+html body .stock-alert-overlay .modal-panel{overflow-x:hidden}
+.stock-alert-body{position:relative}
+.stock-alert-body .reviews-hp{left:auto;inset-inline-start:0;top:0;clip-path:inset(50%);pointer-events:none}
