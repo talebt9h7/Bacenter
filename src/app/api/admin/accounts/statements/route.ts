@@ -1,11 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { confirmStatement } from '@/lib/courier-statements';
+import { requireAdminSection } from '@/lib/admin-auth';
+import { confirmStatement, searchStatements } from '@/lib/courier-statements';
 import { isMoneyAccount } from '@/lib/accounts-rules';
 import { logActivity } from '@/lib/orders';
 import { bad, canManage, day, failure, forbidden, iqd } from '../_shared';
 import { readUpload } from './_file';
 
 export const maxDuration = 60;
+/** Search across every saved statement. */
+export async function GET(request: NextRequest) {
+  if (!(await requireAdminSection('finance', 'view'))) return forbidden();
+  const q = (request.nextUrl.searchParams.get('q') ?? '').trim().slice(0, 80);
+  return NextResponse.json(q ? await searchStatements(q) : { total: 0, rows: [], orders: [] });
+}
+
 /** Saves a reviewed statement. The PDF is read again here, so amounts never come from the browser. */
 export async function POST(request: NextRequest) {
   if (!(await canManage())) return forbidden();

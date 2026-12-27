@@ -272,6 +272,9 @@ export const courierStatementRows = pgTable('courier_statement_rows', {
   movementId: integer('movement_id'),
   resolvedAt: timestamp('resolved_at'),
   resolution: text('resolution'),
+  /** The company's printed values for the fields corrected afterwards; null while the line is as printed. */
+  original: jsonb('original'),
+  editedAt: timestamp('edited_at'),
 }, (table) => [index('courier_statement_rows_statement_idx').on(table.statementId), index('courier_statement_rows_waybill_idx').on(table.waybill), index('courier_statement_rows_order_idx').on(table.orderId)]);
 
 /** Money moved by hand: opening balances, transfers between accounts, partner withdrawals, deposits. */

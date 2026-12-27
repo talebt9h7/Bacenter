@@ -1,15 +1,18 @@
 import { createHash } from 'node:crypto';
-import { and, asc, eq, inArray, isNotNull, isNull, min, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, min, ne, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { courierSettlements, courierStatementRows, courierStatements, couriers, moneyMovements, orderEvents, orders, wholesalePayments } from '@/db/schema';
 import { AccountsError, deleteSettlement } from './accounts';
 import { courierNet, type MoneyAccount } from './accounts-rules';
-import { compareRow, DELIVERABLE, matchStatement, type MatchedRow, type ParsedStatement, type RowKind } from './courier-statement';
+import { compareRow, DELIVERABLE, expectedAmount, matchStatement, type MatchedRow, type ParsedStatement, type RowKind } from './courier-statement';
+import { normalizeIraqPhone } from './iraq';
 import { clearMemo } from './memo-cache';
 import { orderProductProfit } from './orders';
+import { lineSearch } from './statement-search';
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Order = typeof orders.$inferSelect;
+type Row = typeof courierStatementRows.$inferSelect;
 const fmt = (v: number) => v.toLocaleString('en-US');
 const baghdadDay = (d: Date) => new Date(d.getTime() + 3 * 3600_000).toISOString().slice(0, 10);
 const sum = (rows: MatchedRow[], kinds: RowKind[]) => rows.filter(r => kinds.includes(r.kind)).reduce((s, r) => s + r.amount - r.fee, 0);
@@ -119,7 +122,7 @@ async function restoreOrder(tx: Tx, o: Order, b: Snapshot, message: string) {
   const date = (v: string | null) => v ? new Date(v) : null;
   // An order returned or cancelled after the statement keeps its new status; only the link goes.
   const untouched = o.status === 'delivered';
-  await tx.update(orders).set({ settlementId: null, updatedAt: new Date(), ...(untouched ? { status: b.status, courierId: b.courierId, courierFeeIqd: b.courierFeeIqd, paymentStatus: b.paymentStatus, paidTo: b.paidTo, paidAt: date(b.paidAt), trackingNumber: b.trackingNumber, deliveredAt: date(b.deliveredAt), profitIqd: b.profitIqd } : {}) }).where(eq(orders.id, o.id));
+  await tx.update(orders).set({ settlementId: null, updatedAt: new Date(), ...(untouched ? { status: b.status, courierId: b.courierId, courierFeeIqd: b.courierFeeIqd, paymentStatus: b.paymentStatus, paidTo: b.paidTo, paidAt: date(b.paidAt), trackingNumber: b.trackingNumber, deliveredAt: date(b.deliveredAt), ...(b.status === 'delivered' ? {} : { profitIqd: b.profitIqd }) } : {}) }).where(eq(orders.id, o.id));
   await tx.insert(orderEvents).values({ orderId: o.id, type: untouched ? b.status : 'payment', message });
 }
 
@@ -163,75 +166,151 @@ export async function resolveRow(rowId: number, input: RowAction) {
   return db.transaction(async tx => {
     const [line] = await tx.select().from(courierStatementRows).where(eq(courierStatementRows.id, rowId)).for('update');
     if (!line) throw new AccountsError('الوصل غير موجود.');
-    if (input.action === 'reopen') return reopenRow(tx, line);
-    if (line.resolvedAt) throw new AccountsError('هذا الوصل محلول من قبل.');
-    if (input.action === 'ignore') {
-      // Already counted elsewhere in the store: close the line and touch neither an order nor a balance.
-      if (line.orderId) throw new AccountsError('هذا الوصل إله طلب. صحّح الطلب واضغط «إعادة فحص»، أو اعتمد مبلغ الكشف.');
-      await tx.update(courierStatementRows).set({ resolvedAt: new Date(), resolution: 'ignore' }).where(eq(courierStatementRows.id, rowId));
-      return { resolved: true, message: 'انلغى الوصل من المراجعة. ما تغيّر أي طلب ولا حساب.' };
-    }
-    const [statement] = await tx.select().from(courierStatements).where(eq(courierStatements.id, line.statementId));
-    const [settlement] = await tx.select().from(courierSettlements).where(eq(courierSettlements.id, statement.settlementId));
-    const mine = and(ne(orders.source, 'wholesale'), eq(orders.fulfillment, 'courier'));
-    let order: Order | undefined;
-    if (input.action === 'link') {
-      [order] = await tx.select().from(orders).where(and(mine, sql`upper(${orders.reference}) = ${input.reference.trim().toUpperCase()}`)).for('update');
-      if (!order) throw new AccountsError('ما لكيت طلب توصيل بهذا الرقم.');
-      const [taken] = await tx.select({ id: courierStatementRows.id }).from(courierStatementRows).where(and(eq(courierStatementRows.orderId, order.id), ne(courierStatementRows.id, rowId)));
-      if (taken) throw new AccountsError(`الطلب ${order.reference} مربوط بوصل ثاني.`);
-    } else if (line.orderId) [order] = await tx.select().from(orders).where(eq(orders.id, line.orderId)).for('update');
-    if (order?.settlementId) throw new AccountsError(`الطلب ${order.reference} داخل بكشف رقم ${order.settlementId}.`);
-    if (order?.courierId && order.courierId !== statement.courierId) throw new AccountsError(`الطلب ${order.reference} تابع لشركة ثانية.`);
-
-    const closing = { courierId: statement.courierId, settlementId: settlement.id, statementAt: statement.statementAt, account: settlement.account, settledAt: settlement.settledAt, waybill: line.waybill, fee: line.feeIqd };
-    const result = order ? compareRow({ amount: line.amountIqd }, order) : null;
-    if (order && result?.kind === 'match') {
-      await closeOrder(tx, order, closing);
-      await tx.update(courierStatementRows).set({ kind: 'match', reason: '', orderId: order.id, orderBefore: snapshot(order), resolvedAt: new Date(), resolution: input.action }).where(eq(courierStatementRows.id, rowId));
-      return { resolved: true, message: `الوصل صار مطابق ويه ${order.reference}.` };
-    }
-    if (input.action !== 'accept' && input.action !== 'system') {
-      if (order && result) await tx.update(courierStatementRows).set({ kind: 'diff', reason: result.reason, orderId: order.id }).where(eq(courierStatementRows.id, rowId));
-      return { resolved: false, message: order && result ? `بعده مختلف: ${result.reason}.` : 'ما إله طلب. اربطه برقم الطلب أو اعتمد الفرق.' };
-    }
-    if (input.action === 'system') {
-      if (!order) throw new AccountsError('هذا الوصل ما إله طلب بالنظام. اضغط «إلغاء» إذا محسوب من قبل.');
-      if (!line.amountIqd && order.paymentMethod === 'cod') throw new AccountsError('الشركة ما سلمت أي مبلغ عن هذا الطلب، فما يصير «مستلم». خليه بالمراجعة لحد ما ينحل.');
-    }
-    // 'accept': the company's figure stands, and the rest leaves its balance as an adjustment.
-    // 'system': the store's figure stands, and the rest stays on the company's balance.
-    const settles = !!order && DELIVERABLE.includes(order.status);
-    if (order && !settles && order.status !== 'returned' && order.status !== 'cancelled') throw new AccountsError(`أكّد الطلب ${order.reference} أول.`);
-    const owed = !order ? 0 : settles ? courierNet({ ...order, status: 'delivered', paymentStatus: 'unpaid', settlementId: null, courierId: statement.courierId, courierFeeIqd: line.feeIqd }) : courierNet({ ...order, settlementId: null });
-    const extra = owed - (line.amountIqd - line.feeIqd);
-    let movementId: number | null = null;
-    if (extra && input.action === 'accept') {
-      const account = `courier:${statement.courierId}`;
-      const [movement] = await tx.insert(moneyMovements).values({ kind: 'adjustment', fromAccount: extra > 0 ? account : null, toAccount: extra < 0 ? account : null, amountIqd: Math.abs(extra), movedAt: settlement.settledAt, note: `فرق وصل ${line.waybill}${order ? ` · ${order.reference}` : ''}` }).returning();
-      movementId = movement.id;
-    }
-    if (order && settles) await closeOrder(tx, order, closing);
-    await tx.update(courierStatementRows).set({ orderBefore: order && settles ? snapshot(order) : null, movementId, resolvedAt: new Date(), resolution: input.action, ...(input.action === 'system' && extra ? { reason: `${line.reason}${KEPT}${extra > 0 ? 'باقي على الشركة' : 'زايد من الشركة'} ${fmt(Math.abs(extra))}` } : {}) }).where(eq(courierStatementRows.id, rowId));
-    if (input.action === 'accept') return { resolved: true, message: 'اعتمدت مبلغ الكشف وانسد الوصل.' };
-    return { resolved: true, message: extra > 0 ? `اعتمدت مبلغ النظام. ${fmt(extra)} باقية بحساب الشركة.` : extra < 0 ? `اعتمدت مبلغ النظام. ${fmt(-extra)} زايدة للشركة بحسابها.` : 'اعتمدت مبلغ النظام وانسد الوصل.' };
+    return input.action === 'reopen' ? reopenRow(tx, line) : settleRow(tx, line, input);
   });
 }
 
-/** Undoes accepting or dismissing a line: its order, its adjustment and its place in the review list. */
-async function reopenRow(tx: Tx, line: typeof courierStatementRows.$inferSelect) {
-  if (!line.resolvedAt || !['accept', 'system', 'ignore'].includes(line.resolution ?? '')) throw new AccountsError('هذا الوصل ما ينرجع للمراجعة.');
-  if (line.orderId && line.orderBefore) {
+async function settleRow(tx: Tx, line: Row, input: Exclude<RowAction, { action: 'reopen' }>) {
+  const rowId = line.id;
+  if (line.resolvedAt) throw new AccountsError('هذا الوصل محلول من قبل.');
+  if (input.action === 'ignore') {
+    // Already counted elsewhere in the store: close the line and touch neither an order nor a balance.
+    if (line.orderId) throw new AccountsError('هذا الوصل إله طلب. صحّح الطلب واضغط «إعادة فحص»، أو اعتمد مبلغ الكشف.');
+    await tx.update(courierStatementRows).set({ resolvedAt: new Date(), resolution: 'ignore' }).where(eq(courierStatementRows.id, rowId));
+    return { resolved: true, message: 'انلغى الوصل من المراجعة. ما تغيّر أي طلب ولا حساب.' };
+  }
+  const [statement] = await tx.select().from(courierStatements).where(eq(courierStatements.id, line.statementId));
+  const [settlement] = await tx.select().from(courierSettlements).where(eq(courierSettlements.id, statement.settlementId));
+  let order: Order | undefined;
+  if (input.action === 'link') {
+    order = await linkable(tx, rowId, input.reference);
+  } else if (line.orderId) [order] = await tx.select().from(orders).where(eq(orders.id, line.orderId)).for('update');
+  if (order?.settlementId) throw new AccountsError(`الطلب ${order.reference} داخل بكشف رقم ${order.settlementId}.`);
+  if (order?.courierId && order.courierId !== statement.courierId) throw new AccountsError(`الطلب ${order.reference} تابع لشركة ثانية.`);
+
+  const closing = { courierId: statement.courierId, settlementId: settlement.id, statementAt: statement.statementAt, account: settlement.account, settledAt: settlement.settledAt, waybill: line.waybill, fee: line.feeIqd };
+  const result = order ? compareRow({ amount: line.amountIqd }, order) : null;
+  if (order && result?.kind === 'match') {
+    await closeOrder(tx, order, closing);
+    await tx.update(courierStatementRows).set({ kind: 'match', reason: '', orderId: order.id, orderBefore: snapshot(order), resolvedAt: new Date(), resolution: input.action }).where(eq(courierStatementRows.id, rowId));
+    return { resolved: true, message: `الوصل صار مطابق ويه ${order.reference}.` };
+  }
+  if (input.action !== 'accept' && input.action !== 'system') {
+    if (order && result) await tx.update(courierStatementRows).set({ kind: 'diff', reason: result.reason, orderId: order.id }).where(eq(courierStatementRows.id, rowId));
+    return { resolved: false, message: order && result ? `بعده مختلف: ${result.reason}.` : 'ما إله طلب. اربطه برقم الطلب أو اعتمد الفرق.' };
+  }
+  if (input.action === 'system') {
+    if (!order) throw new AccountsError('هذا الوصل ما إله طلب بالنظام. اضغط «إلغاء» إذا محسوب من قبل.');
+    if (!line.amountIqd && order.paymentMethod === 'cod') throw new AccountsError('الشركة ما سلمت أي مبلغ عن هذا الطلب، فما يصير «مستلم». خليه بالمراجعة لحد ما ينحل.');
+  }
+  // 'accept': the company's figure stands, and the rest leaves its balance as an adjustment.
+  // 'system': the store's figure stands, and the rest stays on the company's balance.
+  const settles = !!order && DELIVERABLE.includes(order.status);
+  if (order && !settles && order.status !== 'returned' && order.status !== 'cancelled') throw new AccountsError(`أكّد الطلب ${order.reference} أول.`);
+  const owed = !order ? 0 : settles ? courierNet({ ...order, status: 'delivered', paymentStatus: 'unpaid', settlementId: null, courierId: statement.courierId, courierFeeIqd: line.feeIqd }) : courierNet({ ...order, settlementId: null });
+  const extra = owed - (line.amountIqd - line.feeIqd);
+  let movementId: number | null = null;
+  if (extra && input.action === 'accept') {
+    const account = `courier:${statement.courierId}`;
+    const [movement] = await tx.insert(moneyMovements).values({ kind: 'adjustment', fromAccount: extra > 0 ? account : null, toAccount: extra < 0 ? account : null, amountIqd: Math.abs(extra), movedAt: settlement.settledAt, note: `فرق وصل ${line.waybill}${order ? ` · ${order.reference}` : ''}` }).returning();
+    movementId = movement.id;
+  }
+  if (order && settles) await closeOrder(tx, order, closing);
+  await tx.update(courierStatementRows).set({ orderBefore: order && settles ? snapshot(order) : null, movementId, resolvedAt: new Date(), resolution: input.action, ...(input.action === 'system' && extra ? { reason: `${line.reason}${KEPT}${extra > 0 ? 'باقي على الشركة' : 'زايد من الشركة'} ${fmt(Math.abs(extra))}` } : {}) }).where(eq(courierStatementRows.id, rowId));
+  if (input.action === 'accept') return { resolved: true, message: 'اعتمدت مبلغ الكشف وانسد الوصل.' };
+  return { resolved: true, message: extra > 0 ? `اعتمدت مبلغ النظام. ${fmt(extra)} باقية بحساب الشركة.` : extra < 0 ? `اعتمدت مبلغ النظام. ${fmt(-extra)} زايدة للشركة بحسابها.` : 'اعتمدت مبلغ النظام وانسد الوصل.' };
+}
+
+/** A courier order by its number, not yet tied to another waybill. */
+async function linkable(tx: Tx, rowId: number, reference: string) {
+  const [order] = await tx.select().from(orders).where(and(ne(orders.source, 'wholesale'), eq(orders.fulfillment, 'courier'), sql`upper(${orders.reference}) = ${reference.trim().toUpperCase()}`)).for('update');
+  if (!order) throw new AccountsError('ما لكيت طلب توصيل بهذا الرقم.');
+  const [taken] = await tx.select({ id: courierStatementRows.id }).from(courierStatementRows).where(and(eq(courierStatementRows.orderId, order.id), ne(courierStatementRows.id, rowId)));
+  if (taken) throw new AccountsError(`الطلب ${order.reference} مربوط بوصل ثاني.`);
+  return order;
+}
+
+/** Takes back whatever closed a line: its order returns to how it was and its adjustment is removed. */
+async function undoRow(tx: Tx, line: Row) {
+  if (line.orderId) {
     const [statement] = await tx.select().from(courierStatements).where(eq(courierStatements.id, line.statementId));
     const [o] = await tx.select().from(orders).where(eq(orders.id, line.orderId)).for('update');
-    if (o && o.settlementId === statement.settlementId) await restoreOrder(tx, o, line.orderBefore as Snapshot, `Courier waybill ${line.waybill} back to review`);
+    if (o && o.settlementId === statement.settlementId) {
+      if (!line.orderBefore) throw new AccountsError(`ما محفوظة حالة الطلب ${o.reference} قبل الكشف، فما يصير يتغير من هنا.`);
+      await restoreOrder(tx, o, line.orderBefore as Snapshot, `Courier waybill ${line.waybill} back to review`);
+    }
   }
   if (line.movementId) await tx.delete(moneyMovements).where(eq(moneyMovements.id, line.movementId));
-  await tx.update(courierStatementRows).set({ orderBefore: null, movementId: null, resolvedAt: null, resolution: null, reason: line.reason.split(KEPT)[0] }).where(eq(courierStatementRows.id, line.id));
+  // A line that matched goes back as one to decide on, so it stays in the review list and out of new statements.
+  const matched = line.kind === 'match';
+  const [open] = await tx.update(courierStatementRows).set({ orderBefore: null, movementId: null, resolvedAt: null, resolution: null, ...(matched ? { kind: 'diff', reason: 'رجع للمراجعة' } : { reason: line.reason.split(KEPT)[0] }) }).where(eq(courierStatementRows.id, line.id)).returning();
+  return open;
+}
+
+/** Puts a closed line back in the review list. */
+async function reopenRow(tx: Tx, line: Row) {
+  if (!line.resolvedAt || line.kind === 'old') throw new AccountsError('هذا الوصل ما ينرجع للمراجعة.');
+  await undoRow(tx, line);
   return { resolved: true, message: 'رجع الوصل لقائمة المراجعة.' };
 }
 
-const lineFields = { id: courierStatementRows.id, settlementId: courierStatements.settlementId, serial: courierStatementRows.serial, waybill: courierStatementRows.waybill, phone: courierStatementRows.phone, governorate: courierStatementRows.governorate, date: courierStatementRows.rowDate, amount: courierStatementRows.amountIqd, oldAmount: courierStatementRows.oldAmountIqd, fee: courierStatementRows.feeIqd, note: courierStatementRows.note, kind: courierStatementRows.kind, reason: courierStatementRows.reason, resolution: courierStatementRows.resolution, resolved: isNotNull(courierStatementRows.resolvedAt).mapWith(Boolean), orderId: orders.id, reference: orders.reference, orderName: orders.name };
+export type LineValues = { amount: number; fee: number; waybill: string; phone: string; governorate: string; note: string };
+/** `then` says what to do when the corrected line still differs from the store's order. */
+export type LineEdit = LineValues & { reference: string; then: 'review' | 'accept' | 'system' | 'ignore' };
+
+/**
+ * Corrects a saved line. Text fields change in place. A new amount, fee or order first takes back what the line
+ * did, then compares it again, all in one transaction, so orders and balances always follow the line shown.
+ * The money received with the statement never changes: a corrected amount moves the company's balance instead.
+ */
+export async function editRow(rowId: number, input: LineEdit) {
+  clearMemo('stats:');
+  return db.transaction(async tx => {
+    const [line] = await tx.select().from(courierStatementRows).where(eq(courierStatementRows.id, rowId)).for('update');
+    if (!line) throw new AccountsError('الوصل غير موجود.');
+    const [statement] = await tx.select().from(courierStatements).where(eq(courierStatements.id, line.statementId));
+    const [current] = line.orderId ? await tx.select().from(orders).where(eq(orders.id, line.orderId)) : [];
+    const reference = input.reference.trim().toUpperCase();
+    const relinked = reference !== (current?.reference.toUpperCase() ?? ''), renumbered = input.waybill !== line.waybill;
+    const money = input.amount !== line.amountIqd || input.fee !== line.feeIqd;
+    if (line.kind === 'old' && (money || relinked)) throw new AccountsError('هذا الوصل من السستم القديم، ومبلغه متسجل بحصة السستم القديم. تكدر تغير الهاتف والملاحظة ورقم الوصل بس.');
+    if (line.kind === 'dup' && relinked && !renumbered) throw new AccountsError('هذا الوصل مكرر. صحّح رقم الوصل أول.');
+    if (renumbered) {
+      const [taken] = await tx.select({ settlementId: courierStatements.settlementId }).from(courierStatementRows).innerJoin(courierStatements, eq(courierStatements.id, courierStatementRows.statementId)).where(and(eq(courierStatements.courierId, statement.courierId), eq(courierStatementRows.waybill, input.waybill), ne(courierStatementRows.id, rowId)));
+      if (taken) throw new AccountsError(`رقم الوصل ${input.waybill} موجود بكشف رقم ${taken.settlementId}.`);
+    }
+
+    // What the company printed is kept for every field that no longer matches it.
+    const was: LineValues = { amount: line.amountIqd, fee: line.feeIqd, waybill: line.waybill, phone: line.phone, governorate: line.governorate, note: line.note };
+    const printed: LineValues = { ...was, ...(line.original as Partial<LineValues> | null) };
+    const original = Object.fromEntries((Object.keys(was) as (keyof LineValues)[]).filter(k => input[k] !== printed[k]).map(k => [k, printed[k]]));
+    const changed = (Object.keys(was) as (keyof LineValues)[]).filter(k => input[k] !== was[k]).map(k => `${k}: ${was[k]} → ${input[k]}`);
+    if (relinked) changed.push(`order: ${current?.reference ?? '—'} → ${reference || '—'}`);
+    if (!changed.length) throw new AccountsError('ما غيّرت شي.');
+    const values = { amountIqd: input.amount, feeIqd: input.fee, waybill: input.waybill, phone: input.phone, governorate: input.governorate, note: input.note, original: Object.keys(original).length ? original : null, editedAt: new Date() };
+
+    if (!money && !relinked) {
+      await tx.update(courierStatementRows).set({ ...values, ...(line.kind === 'dup' && renumbered ? { kind: 'none', reason: '' } : {}) }).where(eq(courierStatementRows.id, rowId));
+      if (renumbered && current?.trackingNumber === line.waybill) await tx.update(orders).set({ trackingNumber: input.waybill, updatedAt: new Date() }).where(eq(orders.id, current.id));
+      return { resolved: !!line.resolvedAt, message: 'انحفظت التفاصيل. ما تغيّر أي حساب.', changed };
+    }
+
+    await undoRow(tx, line);
+    const order = !relinked ? current : reference ? await linkable(tx, rowId, reference) : undefined;
+    const bare = order ? {} : { kind: line.kind === 'dup' && !renumbered ? 'dup' : 'none', reason: line.kind === 'dup' && !renumbered ? line.reason : '' };
+    let [next] = await tx.update(courierStatementRows).set({ ...values, orderId: order?.id ?? null, ...(order ? { kind: 'diff' } : bare) }).where(eq(courierStatementRows.id, rowId)).returning();
+    const delta = input.amount - input.fee - (line.amountIqd - line.feeIqd);
+    if (delta) await tx.update(courierSettlements).set({ expectedIqd: sql`${courierSettlements.expectedIqd} + ${delta}` }).where(eq(courierSettlements.id, statement.settlementId));
+    let result = order ? await settleRow(tx, next, { action: 'recheck' }) : { resolved: false, message: 'الوصل هسه ما إله طلب، وصار بقائمة المراجعة.' };
+    if (!result.resolved && input.then !== 'review') {
+      [next] = await tx.select().from(courierStatementRows).where(eq(courierStatementRows.id, rowId));
+      result = await settleRow(tx, next, { action: input.then });
+    }
+    return { ...result, message: `انحفظ التعديل. ${result.message}`, changed };
+  });
+}
+
+const lineFields = { id: courierStatementRows.id, settlementId: courierStatements.settlementId, serial: courierStatementRows.serial, waybill: courierStatementRows.waybill, phone: courierStatementRows.phone, governorate: courierStatementRows.governorate, date: courierStatementRows.rowDate, amount: courierStatementRows.amountIqd, oldAmount: courierStatementRows.oldAmountIqd, fee: courierStatementRows.feeIqd, note: courierStatementRows.note, kind: courierStatementRows.kind, reason: courierStatementRows.reason, resolution: courierStatementRows.resolution, resolved: isNotNull(courierStatementRows.resolvedAt).mapWith(Boolean), original: sql<Partial<LineValues> | null>`${courierStatementRows.original}`, statementNo: courierStatements.statementNo, orderPhone: orders.phone, orderTotal: orders.totalCents, orderId: orders.id, reference: orders.reference, orderName: orders.name };
 const lines = () => db.select(lineFields).from(courierStatementRows).innerJoin(courierStatements, eq(courierStatements.id, courierStatementRows.statementId)).leftJoin(orders, eq(orders.id, courierStatementRows.orderId));
 export type StatementLine = Awaited<ReturnType<typeof openRows>>[number];
 
@@ -243,3 +322,39 @@ export async function statementOf(settlementId: number) {
   if (!statement) return null;
   return { statementNo: statement.statementNo, statementAt: statement.statementAt.toISOString(), gross: statement.grossIqd, fees: statement.feesIqd, net: statement.netIqd, oldNet: statement.oldNetIqd, rows: await lines().where(eq(courierStatementRows.statementId, statement.id)).orderBy(asc(courierStatementRows.serial)) };
 }
+
+/**
+ * Every line, in every statement, that fits the search, plus delivery orders that fit it but are on no statement yet.
+ * ponytail: filtered in memory (a few hundred lines a month); move the filter to SQL past ~20k lines.
+ */
+export async function searchStatements(query: string) {
+  const fits = lineSearch(query);
+  const [all, unlisted] = await Promise.all([
+    lines().orderBy(desc(courierStatements.statementAt), asc(courierStatementRows.serial)),
+    db.select({ id: orders.id, reference: orders.reference, name: orders.name, phone: orders.phone, total: orders.totalCents, status: orders.status, createdAt: orders.createdAt, settlementId: orders.settlementId, waybill: orders.trackingNumber }).from(orders)
+      .where(and(ne(orders.source, 'wholesale'), eq(orders.fulfillment, 'courier'), sql`not exists (select 1 from ${courierStatementRows} r where r.order_id = ${orders.id})`)).orderBy(desc(orders.createdAt)),
+  ]);
+  const rows = all.filter(fits), missing = unlisted.filter(o => fits({ reference: o.reference, orderName: o.name, orderPhone: o.phone, orderTotal: o.total, waybill: o.waybill }));
+  return { total: rows.length, rows: rows.slice(0, 200), orders: missing.slice(0, 20).map(({ createdAt, ...o }) => ({ ...o, day: baghdadDay(createdAt) })) };
+}
+export type StatementSearchResult = Awaited<ReturnType<typeof searchStatements>>;
+
+/** One line with everything needed to understand it: the store's order beside it, the decision and what it moved. */
+export async function lineDetail(rowId: number) {
+  const [line] = await lines().where(eq(courierStatementRows.id, rowId));
+  if (!line) return null;
+  const [extra] = await db.select({ resolvedAt: courierStatementRows.resolvedAt, editedAt: courierStatementRows.editedAt, movement: moneyMovements.amountIqd, from: moneyMovements.fromAccount, statementAt: courierStatements.statementAt, courierId: courierStatements.courierId, courierName: couriers.name })
+    .from(courierStatementRows).innerJoin(courierStatements, eq(courierStatements.id, courierStatementRows.statementId)).innerJoin(couriers, eq(couriers.id, courierStatements.courierId)).leftJoin(moneyMovements, eq(moneyMovements.id, courierStatementRows.movementId)).where(eq(courierStatementRows.id, rowId));
+  const [order] = line.orderId ? await db.select().from(orders).where(eq(orders.id, line.orderId)) : [];
+  // The same customer's other delivery orders, to spot a waybill tied to the wrong one.
+  const phone = normalizeIraqPhone(order?.phone ?? line.phone).slice(-10), own = line.phone.slice(-10);
+  const near = await db.select({ id: orders.id, reference: orders.reference, total: orders.totalCents, status: orders.status, paymentMethod: orders.paymentMethod, createdAt: orders.createdAt, linked: sql<string | null>`(select r.waybill from ${courierStatementRows} r where r.order_id = ${orders.id} limit 1)` }).from(orders)
+    .where(and(ne(orders.source, 'wholesale'), eq(orders.fulfillment, 'courier'), line.orderId ? ne(orders.id, line.orderId) : undefined, sql`right(regexp_replace(${orders.phone}, '\\D', '', 'g'), 10) in (${phone}, ${own})`)).orderBy(desc(orders.createdAt)).limit(6);
+  return {
+    ...line, courierName: extra.courierName, statementAt: extra.statementAt.toISOString(), resolvedAt: extra.resolvedAt?.toISOString() ?? null, editedAt: extra.editedAt?.toISOString() ?? null,
+    movement: extra.movement ? { amount: extra.movement, relief: !!extra.from } : null,
+    order: order ? { id: order.id, reference: order.reference, name: order.name, phone: order.phone, governorate: order.governorate, total: order.totalCents, expected: expectedAmount(order), fee: order.courierFeeIqd, status: order.status, paymentMethod: order.paymentMethod, paymentStatus: order.paymentStatus, waybill: order.trackingNumber, day: baghdadDay(order.createdAt), settlementId: order.settlementId } : null,
+    near: near.map(({ createdAt, ...o }) => ({ ...o, expected: expectedAmount({ paymentMethod: o.paymentMethod, totalCents: o.total }), day: baghdadDay(createdAt) })),
+  };
+}
+export type LineDetail = NonNullable<Awaited<ReturnType<typeof lineDetail>>>;

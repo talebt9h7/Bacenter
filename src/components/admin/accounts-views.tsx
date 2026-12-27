@@ -10,6 +10,7 @@ import { groupInt } from '@/lib/number-format';
 import { iraqGovernorates } from '@/lib/iraq';
 import { accountNames, movementKinds, paymentMethodNames, type MoneyAccount } from '@/lib/accounts-rules';
 import { StatementLines, StatementReview, StatementUpload } from './courier-statement';
+import { LineDialog, StatementSearch } from './courier-line';
 import type { StatementLine } from '@/lib/courier-statements';
 import './accounts.css';
 
@@ -168,12 +169,13 @@ function SettingsModal({ couriers, settings, onClose }: { couriers: CourierDTO[]
 type Candidate = { id: number; reference: string; name: string; governorate: string; status: string; paymentMethod: string; deliveredAt: string; total: number; collected: number; fee: number; feeMissing: boolean; net: number; legacy: boolean };
 type SettlementRow = { id: number; courierId: number; courierName: string; expectedIqd: number; receivedIqd: number; account: string; settledAt: string; note: string | null; orders: number };
 
-export function CouriersView({ couriers, selected, candidates, settlements, review, canManage }: { review: StatementLine[]; couriers: CourierDTO[]; selected: number | null; candidates: Candidate[]; settlements: SettlementRow[]; canManage: boolean }) {
+export function CouriersView({ couriers, selected, candidates, settlements, review, search, canManage }: { search: string; review: StatementLine[]; couriers: CourierDTO[]; selected: number | null; candidates: Candidate[]; settlements: SettlementRow[]; canManage: boolean }) {
   const root = useRef<HTMLElement>(null);
   useGlassMotion(root, String(selected));
   const router = useRouter();
   const { flash, success, fail } = useFlash();
   const [editing, setEditing] = useState<CourierDTO | 'new' | null>(null);
+  const [line, setLine] = useState<number | null>(null), [version, setVersion] = useState(0);
   const [picked, setPicked] = useState<number[]>(() => candidates.map(c => c.id));
   const [source, setSource] = useState(candidates);
   if (source !== candidates) { setSource(candidates); setPicked(candidates.map(c => c.id)); }
@@ -202,8 +204,9 @@ export function CouriersView({ couriers, selected, candidates, settlements, revi
     {!couriers.length ? <section className="acc-card"><h2>ابدي بإضافة شركة التوصيل</h2><p className="acc-muted">اكتب اسم الشركة وأجورها. بعدها كل طلب توصيل ينحسب عليها.</p>{canManage && <button className="admin-btn admin-btn-primary" onClick={() => setEditing('new')}><Plus size={15} /> أضف شركة</button>}</section> : <>
       <div className="acc-filters"><div className="acc-seg" role="tablist">{couriers.map(c => <button key={c.id} type="button" className={c.id === selected ? 'is-on' : ''} onClick={() => go(c.id)}>{c.name}{!c.active ? ' (موقوفة)' : ''}</button>)}</div>
         {courier && canManage && <button className="admin-btn admin-btn-ghost admin-btn-sm" onClick={() => setEditing(courier)}><Pencil size={13} /> تعديل الشركة والأجور</button>}</div>
+      <StatementSearch version={version} initial={search} onOpen={setLine} />
       {courier && canManage && <StatementUpload key={courier.id} courier={courier} today={today()} onDone={success} onError={fail} />}
-      <StatementReview rows={review} canManage={canManage} onDone={success} onError={fail} />
+      <StatementReview onOpen={setLine} rows={review} canManage={canManage} onDone={success} onError={fail} />
       {courier && <details className="acc-card stm-manual"><summary>تسجيل يدوي بدون PDF ({candidates.length} طلب بعده ما متسوي)</summary>
         <h2><Banknote size={17} /> استلام فلوس من {courier.name} <small>أجور التوصيل: {n(courier.defaultFeeIqd)} · الإرجاع: {n(courier.returnFeeIqd)}</small></h2>
         {!candidates.length ? <p className="acc-muted">ماكو طلبات بانتظار الكشف. كل الطلبات المسلّمة والراجعة لهذه الشركة متسوية.</p> : <>
@@ -235,6 +238,7 @@ export function CouriersView({ couriers, selected, candidates, settlements, revi
         </tbody></table></div>}
       </section>
     </>}
+    {line && <LineDialog key={line} id={line} canManage={canManage} onClose={() => setLine(null)} onChanged={() => { setVersion(v => v + 1); router.refresh(); }} />}
     {editing && <CourierModal courier={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={id => { setEditing(null); if (id) go(id); router.refresh(); }} />}
   </main>;
 }
@@ -269,21 +273,17 @@ export function SettlementView({ data, canManage }: { canManage: boolean; data: 
   useGlassMotion(root, String(data.settlement.id));
   const s = data.settlement;
   const router = useRouter();
-  const { flash, success, fail } = useFlash();
-  async function reopen(id: number, waybill: string) {
-    if (!window.confirm(`ترجيع الوصل ${waybill} لقائمة المراجعة؟`)) return;
-    try { const r = await api<{ message: string }>(`/api/admin/accounts/statements/rows/${id}`, { method: 'PATCH', json: { action: 'reopen' } }); success(r.message); router.refresh(); } catch (e) { fail(e); }
-  }
+  const [line, setLine] = useState<number | null>(null);
   return <main ref={root} className="admin-page gl-page">
     <AccountsTabs />
     <div className="acc-head"><div><Link href="/admin/accounts/couriers" className="admin-link">← شركات التوصيل</Link><h1>كشف رقم {s.id} · {data.courierName}</h1><p>{d(s.settledAt)} · دخلت إلى {accountNames[s.account as MoneyAccount] ?? s.account}{s.note ? ` · ${s.note}` : ''}</p></div><div className="acc-actions"><button className="admin-btn admin-btn-ghost" onClick={() => window.print()}>طباعة</button></div></div>
-    {flash}
     <div className="acc-sum"><div><span>طلبات</span><strong>{data.orders.length}</strong></div><div><span>المتوقع</span><strong>{n(s.expectedIqd)}</strong></div><div><span>المستلم</span><strong>{n(s.receivedIqd)}</strong></div><div><span>الفرق</span><strong className={s.receivedIqd - s.expectedIqd ? 'acc-out' : ''}>{n(s.receivedIqd - s.expectedIqd)}</strong></div></div>
     {data.statement && <section className="acc-card"><h2>كشف الشركة <bdi dir="ltr">{data.statement.statementNo}</bdi> <small>{data.statement.rows.length} وصل · صافي {n(data.statement.net)}{data.statement.oldNet ? ` · سستم قديم ${n(data.statement.oldNet)}` : ''}</small></h2>
-      <StatementLines onReopen={canManage ? (id, waybill) => void reopen(id, waybill) : undefined} rows={data.statement.rows.map(r => ({ ...r, order: r.orderId ? { id: r.orderId, reference: r.reference ?? '', name: r.orderName ?? '' } : null }))} /></section>}
+      <StatementLines filter onOpen={setLine} rows={data.statement.rows.map(r => ({ ...r, order: r.orderId ? { id: r.orderId, reference: r.reference ?? '', name: r.orderName ?? '' } : null }))} /></section>}
     <section className="acc-card"><div className="acc-wrap"><table className="acc-table"><thead><tr><th>الطلب</th><th>الزبون</th><th>المحافظة</th><th>الحالة</th><th className="num">استلموا</th><th className="num">أجور</th><th className="num">الصافي</th></tr></thead><tbody>
       {data.orders.map(o => <tr key={o.id}><td><Link className="admin-strong-link" href={`/admin/orders/${o.id}`}>{o.reference}</Link></td><td>{o.name}</td><td>{govName(o.governorate)}</td><td>{o.status === 'returned' ? 'راجع' : 'مسلّم'} · <small className="acc-muted">{paymentMethodNames[o.paymentMethod] ?? o.paymentMethod}</small></td><td className="num">{n(o.collected)}</td><td className="num">−{n(o.fee)}</td><td className="num"><strong>{n(o.net)}</strong></td></tr>)}
-    </tbody><tfoot><tr><td colSpan={4}>المجموع</td><td className="num">{n(data.orders.reduce((a, o) => a + o.collected, 0))}</td><td className="num">−{n(data.orders.reduce((a, o) => a + o.fee, 0))}</td><td className="num">{n(s.expectedIqd)}</td></tr></tfoot></table></div></section>
+    </tbody><tfoot><tr><td colSpan={4}>المجموع</td><td className="num">{n(data.orders.reduce((a, o) => a + o.collected, 0))}</td><td className="num">−{n(data.orders.reduce((a, o) => a + o.fee, 0))}</td><td className="num">{n(data.orders.reduce((a, o) => a + o.net, 0))}</td></tr></tfoot></table></div></section>
+    {line && <LineDialog key={line} id={line} canManage={canManage} onClose={() => setLine(null)} onChanged={() => router.refresh()} />}
   </main>;
 }
 

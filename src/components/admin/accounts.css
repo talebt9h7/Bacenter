@@ -115,3 +115,22 @@
 .stm-review p{margin:0;font-size:13px}
 .acc-card>p.acc-muted{margin:0 0 12px}
 .acc-card>.acc-actions{margin-top:14px}
+
+.stm-search{max-width:520px;margin-bottom:12px}
+.stm-search input{flex:1;min-width:0}
+.stm-none{margin:4px 0 0}
+.stm-found{margin-top:14px}
+.stm-found h3,.stm-edit h3{margin:0 0 10px;font-size:14px;font-weight:700}
+.stm-found h3 small{color:var(--s-mute);font-weight:600}
+.stm-open{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0;border:0;background:none;font:inherit;font-weight:600;color:var(--s-accent-ink);cursor:pointer}
+.stm-open:hover bdi{text-decoration:underline}
+.stm-detail{display:flex;flex-direction:column;gap:14px;font-size:14px}
+.stm-detail>p{margin:0;line-height:1.7}
+.stm-detail header{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.stm-detail tbody th{border-bottom:1px solid var(--s-line);vertical-align:middle}
+.stm-detail tr.is-diff td{background:var(--s-accent-soft)}
+.stm-edit{border-top:1px solid var(--s-line);padding-top:16px}
+.stm-edit .acc-actions{margin-top:14px}
+.stm-near{margin-top:8px;align-items:center}
+.stm-near button{font:inherit;font-size:12px;min-height:32px;padding:3px 10px;border-radius:var(--s-r-full);background:var(--s-card);border:1px solid var(--s-line-2);color:var(--s-ink);cursor:pointer}
+.stm-near button:disabled{opacity:.55;cursor:default}

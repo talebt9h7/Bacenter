@@ -2,10 +2,11 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
-import { AlertTriangle, Check, FileUp, History, Link2, LoaderCircle, RefreshCw, Undo2, X } from 'lucide-react';
+import { AlertTriangle, Check, FileUp, History, Link2, LoaderCircle, Pencil, RefreshCw, Search, X } from 'lucide-react';
 import { api } from './ui';
 import { groupInt } from '@/lib/number-format';
 import { accountNames, paymentMethodNames } from '@/lib/accounts-rules';
+import { lineSearch, type SearchableLine } from '@/lib/statement-search';
 import type { RowKind } from '@/lib/courier-statement';
 import type { StatementLine, StatementPreview } from '@/lib/courier-statements';
 
@@ -14,9 +15,9 @@ const signed = (v: number) => v < 0 ? `−${n(-v)}` : n(v);
 const day = (iso: string) => iso.slice(0, 10).split('-').reverse().join('/');
 const statementDay = (iso: string) => new Date(Date.parse(iso) + 3 * 3600_000).toISOString().slice(0, 10);
 
-type Line = { serial: number; waybill: string; phone: string; governorate: string; date: string; amount: number; oldAmount: number | null; fee: number; note: string; kind: string; reason: string; order: { id: number; reference: string; name: string; paymentMethod?: string; status?: string } | null; id?: number; resolved?: boolean; resolution?: string | null };
+type Line = SearchableLine & { serial: number; waybill: string; phone: string; governorate: string; date: string; amount: number; oldAmount: number | null; fee: number; note: string; kind: string; reason: string; order: { id: number; reference: string; name: string; paymentMethod?: string; status?: string } | null; id?: number; resolved?: boolean; resolution?: string | null };
 
-function KindPill({ kind, resolved, resolution }: { kind: string; resolved?: boolean; resolution?: string | null }) {
+export function KindPill({ kind, resolved, resolution }: { kind: string; resolved?: boolean; resolution?: string | null }) {
   if (kind === 'match') return <span className="acc-pill ok"><Check size={13} /> مطابق</span>;
   if (kind === 'old') return <span className="acc-pill muted"><History size={13} /> سستم قديم</span>;
   if (resolution === 'ignore') return <span className="acc-pill muted"><X size={13} /> ملغي</span>;
@@ -28,26 +29,31 @@ function KindPill({ kind, resolved, resolution }: { kind: string; resolved?: boo
 }
 
 /** Statement lines with their tick, shared by the review before saving and the saved statement page. */
-export function StatementLines({ rows, onReopen }: { rows: Line[]; onReopen?: (id: number, waybill: string) => void }) {
+export function StatementLines({ rows: all, onOpen, first, filter = false }: { rows: Line[]; onOpen?: (id: number) => void; first?: string; filter?: boolean }) {
+  const [q, setQ] = useState('');
+  const rows = q.trim() ? all.filter(lineSearch(q)) : all;
   const review = (r: Line) => !r.resolved && r.kind !== 'match' && r.kind !== 'old';
   const groups: { key: string; label: string; test: (r: Line) => boolean }[] = [
     { key: 'review', label: 'تحتاج مراجعة', test: review },
     { key: 'match', label: 'مطابق', test: r => r.kind === 'match' },
     { key: 'done', label: 'انحلت', test: r => !!r.resolved && r.kind !== 'match' && r.kind !== 'old' },
+    { key: 'edited', label: 'معدّلة', test: r => !!r.original },
     { key: 'old', label: 'سستم قديم', test: r => r.kind === 'old' },
     { key: 'all', label: 'الكل', test: () => true },
   ];
   const shown = groups.map(g => ({ ...g, rows: rows.filter(g.test) })).filter(g => g.rows.length);
-  const [tab, setTab] = useState(shown[0]?.key ?? 'all');
+  const [tab, setTab] = useState(first ?? shown[0]?.key ?? 'all');
   const active = shown.find(g => g.key === tab) ?? shown[0];
-  if (!active) return null;
+  const box = filter && <label className="admin-search stm-search"><Search size={16} /><input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="ابحث بهذا الكشف" aria-label="ابحث بهذا الكشف" /></label>;
+  if (!active) return filter ? <>{box}<p className="acc-muted stm-none">ما لكينا «{q.trim()}» بهذا الكشف.</p></> : null;
   return <>
+    {box}
     <div className="acc-seg stm-seg" role="tablist">{shown.map(g => <button key={g.key} type="button" role="tab" aria-selected={g.key === active.key} className={g.key === active.key ? 'is-on' : ''} onClick={() => setTab(g.key)}>{g.label} ({g.rows.length})</button>)}</div>
     <div className="acc-wrap stm-scroll"><table className="acc-table"><thead><tr><th>ت</th><th>النتيجة</th><th>الوصل</th><th>الطلب</th><th className="num">المبلغ</th><th className="num">الأجور</th><th className="num">الصافي</th></tr></thead><tbody>
-      {active.rows.map(r => <tr key={r.serial}>
+      {active.rows.map(r => <tr key={r.id ?? r.serial}>
         <td>{r.serial}</td>
-        <td><KindPill kind={r.kind} resolved={r.resolved} resolution={r.resolution} />{r.reason && <><br /><small className="acc-muted">{r.reason}</small></>}{onReopen && r.id && ['accept', 'system', 'ignore'].includes(r.resolution ?? '') && <><br /><button type="button" className="admin-btn admin-btn-ghost admin-btn-sm" onClick={() => onReopen(r.id!, r.waybill)}><Undo2 size={13} /> تراجع</button></>}</td>
-        <td><bdi dir="ltr">{r.waybill}</bdi><br /><small className="acc-muted"><bdi dir="ltr">{r.phone}</bdi> · {day(r.date)}{r.governorate ? ` · ${r.governorate}` : ''}</small></td>
+        <td><KindPill kind={r.kind} resolved={r.resolved} resolution={r.resolution} />{r.reason && <><br /><small className="acc-muted">{r.reason}</small></>}{r.original && <><br /><small className="acc-muted">معدّل</small></>}</td>
+        <td>{onOpen && r.id ? <button type="button" className="stm-open" aria-label={`تفاصيل الوصل ${r.waybill}`} onClick={() => onOpen(r.id!)}><bdi dir="ltr">{r.waybill}</bdi><Pencil size={13} /></button> : <bdi dir="ltr">{r.waybill}</bdi>}<br /><small className="acc-muted">{first && r.settlementId ? `كشف ${r.settlementId} · ` : ''}<bdi dir="ltr">{r.phone}</bdi> · {day(r.date)}{r.governorate ? ` · ${r.governorate}` : ''}</small></td>
         <td>{r.order ? <><Link className="admin-strong-link" href={`/admin/orders/${r.order.id}`} target="_blank">{r.order.reference}</Link><br /><small className="acc-muted">{r.order.name}{r.order.paymentMethod && r.order.paymentMethod !== 'cod' ? ` · ${paymentMethodNames[r.order.paymentMethod] ?? r.order.paymentMethod}` : ''}</small></> : '—'}{r.note && <><br /><small className="acc-muted">{r.note}</small></>}</td>
         <td className="num">{n(r.amount)}{r.oldAmount != null && <><br /><small className="acc-muted"><s>{n(r.oldAmount)}</s></small></>}</td>
         <td className="num">−{n(r.fee)}</td>
@@ -118,7 +124,7 @@ export function StatementUpload({ courier, today, onDone, onError }: { courier: 
 }
 
 /** Waybills from saved statements that still differ from the store. */
-export function StatementReview({ rows, canManage, onDone, onError }: { rows: StatementLine[]; canManage: boolean; onDone: (text: string) => void; onError: (error: unknown) => void }) {
+export function StatementReview({ rows, canManage, onOpen, onDone, onError }: { onOpen: (id: number) => void; rows: StatementLine[]; canManage: boolean; onDone: (text: string) => void; onError: (error: unknown) => void }) {
   const router = useRouter();
   const [busy, setBusy] = useState<number | null>(null);
   if (!rows.length) return null;
@@ -138,13 +144,13 @@ export function StatementReview({ rows, canManage, onDone, onError }: { rows: St
       <header><KindPill kind={r.kind} /><strong><bdi dir="ltr">{r.waybill}</bdi></strong><Link className="admin-link" href={`/admin/accounts/couriers/${r.settlementId}`}>كشف {r.settlementId}</Link></header>
       <p>{r.orderId ? <><Link className="admin-strong-link" href={`/admin/orders/${r.orderId}`}>{r.reference}</Link> · {r.orderName} · </> : null}<bdi dir="ltr">{r.phone}</bdi> · {day(r.date)}{r.note ? ` · ${r.note}` : ''}</p>
       <p>بالكشف <b>{n(r.amount)}</b>{r.oldAmount != null ? ` (جان ${n(r.oldAmount)})` : ''}{r.reason ? ` · ${r.reason}` : ''}</p>
-      {canManage && <div className="acc-actions">
+      <div className="acc-actions"><button type="button" className="admin-btn admin-btn-ghost admin-btn-sm" onClick={() => onOpen(r.id)}><Pencil size={13} /> تفاصيل وتعديل</button>{canManage && <>
         {r.orderId ? <button type="button" className="admin-btn admin-btn-ghost admin-btn-sm" disabled={busy !== null} onClick={() => void act(r, { action: 'recheck' })}>{busy === r.id ? <LoaderCircle size={13} className="spin" /> : <RefreshCw size={13} />} إعادة فحص</button>
           : r.kind !== 'dup' && <button type="button" className="admin-btn admin-btn-ghost admin-btn-sm" disabled={busy !== null} onClick={() => link(r)}><Link2 size={13} /> ربط بطلب</button>}
         <button type="button" className="admin-btn admin-btn-ghost admin-btn-sm" disabled={busy !== null} onClick={() => accept(r)}><Check size={13} /> اعتماد مبلغ الكشف</button>
         {r.orderId && r.amount > 0 && <button type="button" className="admin-btn admin-btn-ghost admin-btn-sm" disabled={busy !== null} onClick={() => system(r)}><Check size={13} /> اعتماد مبلغ النظام</button>}
         {!r.orderId && <button type="button" className="admin-btn admin-btn-ghost admin-btn-sm" disabled={busy !== null} onClick={() => ignore(r)}><X size={13} /> إلغاء</button>}
-      </div>}
+      </>}</div>
     </article>)}</div>
   </section>;
 }
