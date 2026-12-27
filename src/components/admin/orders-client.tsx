@@ -306,7 +306,7 @@ function OrderMoneyPanel({ order, couriers, busy, onPatch }: { order: OrderRow; 
     <div className="row"><span>الفلوس</span><span className={`acc-pill ${moneyStateTone[state]}`}>{moneyStateNames[state]}</span>{state === 'received' && o.paidTo && <small className="acc-muted">بـ{accountNames[o.paidTo as MoneyAccount] ?? o.paidTo}{o.paidAt ? ` · ${new Date(o.paidAt).toLocaleDateString('en-GB')}` : ''}</small>}</div>
     {(o.gatewayFeeIqd ?? 0) > 0 && <div className="row"><span>عمولة القاصة</span><span>{iqdText(o.gatewayFeeIqd ?? 0)}</span></div>}
     <div className="row"><span /> {(() => {
-      if (o.settlementId) return <Link className="admin-btn admin-btn-ghost admin-btn-sm" href={`/admin/accounts/couriers/${o.settlementId}`}>كشف رقم {o.settlementId}</Link>;
+      if (o.settlementId) return <Link className="admin-btn admin-btn-ghost admin-btn-sm" href={`/admin/accounts/couriers?q=${order.reference}`}>كشف رقم {o.settlementId}</Link>;
       if (state === 'at_courier' || state === 'review') return <Link className="admin-btn admin-btn-primary admin-btn-sm" href={`/admin/accounts/couriers${o.courierId ? `?courier=${o.courierId}` : ''}`}><Banknote size={13} /> سجّل استلام من الشركة</Link>;
       if (order.paymentMethod === 'cod') return <small className="acc-muted">الشركة تستلم من الزبون، وإنت تستلم من الشركة بكشف.</small>;
       if (order.paymentStatus === 'paid') return <button className="admin-btn admin-btn-ghost admin-btn-sm" disabled={busy !== null} onClick={() => { if (window.confirm('إلغاء تسجيل الاستلام؟ المبلغ ينشال من الحساب.')) void onPatch({ paymentStatus: 'unpaid' }, 'الدفع'); }}>إلغاء الاستلام</button>;
