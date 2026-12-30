@@ -1,0 +1,74 @@
+import { and, eq, inArray, sql } from 'drizzle-orm';
+import { db } from '@/db';
+import { orderEvents, orders, waContacts, waMessages } from '@/db/schema';
+import { broadcast } from '@/lib/notify';
+import { transitionOrder } from '@/lib/orders';
+import type { WaConfig } from './config';
+import { findOrCreateContact, touchContact } from './contacts';
+import { announceStatus } from './events';
+import { applyStatus, processQueue } from './queue';
+import { errorKind, errorText, localPhone, optWord, readPayload, toWaId, typeLabel, type Inbound, type WebhookEvents } from './rules';
+import { applyTemplateUpdate, storeBase } from './templates';
+
+type After = () => Promise<unknown>;
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** Stores one incoming message (once, however many times Meta repeats it) and returns what to do after answering Meta. */
+async function receive(m: Inbound, config: WaConfig): Promise<After[]> {
+  const jobs: After[] = [];
+  const press = m.echo ? null : readPayload(m.payload);
+  const result = await db.transaction(async tx => {
+    const contact = await findOrCreateContact(tx, { phone: m.from, bsuid: m.bsuid, name: m.echo ? undefined : m.name, username: m.username });
+    let orderId: number | null = null, action: string | null = null;
+    if (press) {
+      // The button names an order; it must be this person's order.
+      const [order] = await tx.select({ id: orders.id, phone: orders.phone }).from(orders).where(eq(orders.id, press.orderId));
+      const [asked] = await tx.select({ id: waMessages.id }).from(waMessages).where(and(eq(waMessages.contactId, contact.id), eq(waMessages.orderId, press.orderId), eq(waMessages.direction, 'out'))).limit(1);
+      if (order && (asked || (contact.phone && toWaId(order.phone) === contact.phone))) { orderId = order.id; action = press.action; }
+    }
+    const [row] = await tx.insert(waMessages).values({ contactId: contact.id, direction: m.echo ? 'out' : 'in', kind: m.echo ? 'phone' : 'customer', orderId, action, type: m.type, body: m.body, media: m.media, wamid: m.wamid, replyTo: m.replyTo || null, status: m.echo ? 'sent' : 'received', sentAt: m.echo ? m.at : null, createdAt: m.at }).onConflictDoNothing().returning({ id: waMessages.id });
+    if (!row) return null; // already stored
+    await touchContact(tx, contact.id, { at: m.at, preview: m.body || typeLabel(m.type), direction: m.echo ? 'out' : 'in', unread: !m.echo && action !== 'confirm' && m.type !== 'reaction' });
+    const word = !m.echo && m.type === 'text' ? optWord(m.body) : null;
+    if (word) await tx.update(waContacts).set({ optedOut: word === 'out' }).where(eq(waContacts.id, contact.id));
+    let firstPress = false;
+    if (orderId && action) {
+      const [before] = await tx.select({ n: sql<number>`count(*)::int` }).from(waMessages).where(and(eq(waMessages.orderId, orderId), eq(waMessages.action, action), eq(waMessages.direction, 'in')));
+      firstPress = before.n === 1;
+      if (firstPress) await tx.insert(orderEvents).values({ orderId, type: 'note', message: action === 'confirm' ? 'الزبون أكد الطلب من واتساب' : 'الزبون طلب تعديل على الطلب من واتساب' });
+    }
+    return { contact, orderId, action, word, firstPress };
+  });
+  if (!result || m.echo) return jobs;
+  const { contact, orderId, action, word, firstPress } = result;
+  const say = async (body: string) => {
+    const [row] = await db.insert(waMessages).values({ contactId: contact.id, direction: 'out', kind: 'auto', orderId, body, status: 'queued', category: 'service' }).returning({ id: waMessages.id });
+    await processQueue({ ids: [row.id] });
+  };
+  if (word) jobs.push(() => say(word === 'out' ? 'تم، ما راح توصلك رسائل تلقائية من أور للجلود. إذا غيرت رأيك اكتب: تفعيل' : 'تم تفعيل رسائل أور للجلود.'));
+  else if (firstPress && config.ackButtons) jobs.push(() => say(action === 'confirm' ? 'وصل تأكيدك، شكراً. نجهز طلبك ونبلغك هنا أول ما ينشحن.' : 'تمام، اكتبلنا شنو تريد تعدل على الطلب وفريقنا يرد عليك هنا.'));
+  if (firstPress && action === 'confirm' && config.autoConfirm && orderId) jobs.push(async () => {
+    const [order] = await db.select({ status: orders.status }).from(orders).where(eq(orders.id, orderId));
+    if (order?.status !== 'pending') return;
+    try { await transitionOrder(orderId, 'confirmed'); await announceStatus(orderId, 'confirmed'); }
+    catch (error) { await db.insert(orderEvents).values({ orderId, type: 'note', message: `ما تأكد الطلب تلقائياً: ${error instanceof Error && error.message === 'INSUFFICIENT_STOCK' ? 'المخزون ما يكفي' : 'خطأ'}` }); }
+  });
+  // The first message since staff last read this chat rings on Telegram; the ones after it do not.
+  if (config.notifyInbound && contact.unread === 0 && action !== 'confirm' && m.type !== 'reaction' && !word) jobs.push(async () => broadcast(`💬 <b>رسالة واتساب من ${esc(contact.name || m.name || localPhone(contact.phone ?? '') || 'زبون')}</b>\n${esc((m.body || typeLabel(m.type)).slice(0, 300))}\n🔗 ${await storeBase()}/admin/whatsapp?chat=${contact.id}`));
+  return jobs;
+}
+
+/** Applies a verified webhook. Anything that throws makes the route answer 500, and Meta sends it again. */
+export async function applyWebhook(events: WebhookEvents, config: WaConfig): Promise<After[]> {
+  const jobs: After[] = [];
+  for (const m of events.messages) jobs.push(...await receive(m, config));
+  for (const s of events.statuses) await applyStatus(s, errorText, code => errorKind(code));
+  for (const t of events.templates) await applyTemplateUpdate(t);
+  // A BSUID arrives with the delivery update too: remember it, so the customer is recognised later without a number.
+  const ids = events.statuses.filter(s => s.bsuid && s.ours).map(s => s.ours!);
+  if (ids.length) {
+    const rows = await db.select({ id: waMessages.id, contactId: waMessages.contactId, phone: waContacts.phone, bsuid: waContacts.bsuid }).from(waMessages).innerJoin(waContacts, eq(waContacts.id, waMessages.contactId)).where(inArray(waMessages.id, ids));
+    for (const row of rows) { const bsuid = events.statuses.find(s => s.ours === row.id)?.bsuid; if (bsuid && row.phone && !row.bsuid) await db.transaction(tx => findOrCreateContact(tx, { phone: row.phone!, bsuid })); }
+  }
+  return jobs;
+}

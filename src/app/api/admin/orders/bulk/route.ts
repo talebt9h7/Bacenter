@@ -5,6 +5,7 @@ import { orders } from '@/db/schema';
 import { requireAdminSection } from '@/lib/admin-auth';
 import { orderStatuses, type OrderStatus } from '@/lib/iraq';
 import { logActivity, transitionOrder } from '@/lib/orders';
+import { announceStatus } from '@/lib/whatsapp/events';
 
 export const dynamic = 'force-dynamic';
 /**
@@ -25,6 +26,7 @@ export async function POST(request: NextRequest) {
     try { await transitionOrder(row.id, status); done.push(row.id); }
     catch (error) { skipped.push({ id: row.id, reference: row.reference, reason: error instanceof Error && error.message === 'INSUFFICIENT_STOCK' ? 'stock' : 'error' }); }
   }
+  await announceStatus(done, status);
   if (done.length) await logActivity('update', 'orders', undefined, `Bulk status → ${status} · ${done.length} orders`);
   return NextResponse.json({ done, skipped });
 }

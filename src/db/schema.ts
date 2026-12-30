@@ -641,3 +641,70 @@ export const stockAlerts = pgTable('stock_alerts', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
   contactedAt: timestamp('contacted_at'),
 }, (table) => [index('stock_alerts_status_idx').on(table.status, table.productId), index('stock_alerts_variant_idx').on(table.variantId), uniqueIndex('stock_alerts_open_unique').on(table.productId, table.color, table.size, table.phone).where(sql`status = 'waiting'`)]);
+
+/** WhatsApp Cloud API (see drizzle/0043 and src/lib/whatsapp). One row per person the store talks to. */
+export const waContacts = pgTable('wa_contacts', {
+  id: serial('id').primaryKey(),
+  /** Digits with the country code (9647…). Null when WhatsApp hides the number of a customer who uses a username. */
+  phone: text('phone').unique(),
+  /** WhatsApp's own id for this person at this business (BSUID); always sent, even when the number is hidden. */
+  bsuid: text('bsuid').unique(),
+  name: text('name').notNull().default(''),
+  username: text('username').notNull().default(''),
+  optedOut: boolean('opted_out').notNull().default(false),
+  unread: integer('unread').notNull().default(0),
+  lastInboundAt: timestamp('last_inbound_at'),
+  lastMessageAt: timestamp('last_message_at'),
+  lastPreview: text('last_preview').notNull().default(''),
+  lastDirection: text('last_direction').notNull().default(''),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (table) => [index('wa_contacts_inbox_idx').on(table.lastMessageAt)]);
+
+/** Every WhatsApp message, in and out. Outgoing rows are also the sending queue (status queued → … → read). */
+export const waMessages = pgTable('wa_messages', {
+  id: serial('id').primaryKey(),
+  contactId: integer('contact_id').notNull().references(() => waContacts.id, { onDelete: 'cascade' }),
+  direction: text('direction').notNull(), // in | out
+  kind: text('kind').notNull(), // event (automatic or by button) | staff | auto (answer to a button) | phone (sent from the app) | customer
+  event: text('event'),
+  orderId: integer('order_id').references(() => orders.id, { onDelete: 'set null' }),
+  /** What the customer asked for by pressing a button: confirm | change. */
+  action: text('action'),
+  type: text('type').notNull().default('text'),
+  body: text('body').notNull().default(''),
+  media: jsonb('media').$type<{ id: string; mime: string; name?: string; voice?: boolean } | null>(),
+  /** Extra facts the queue needs when it builds the message (product link, product name…). */
+  data: jsonb('data').$type<Record<string, string>>().notNull().default({}),
+  template: text('template'),
+  category: text('category'),
+  billable: boolean('billable'),
+  status: text('status').notNull(),
+  errorCode: integer('error_code'),
+  error: text('error'),
+  attempts: integer('attempts').notNull().default(0),
+  /** One automatic message per order and event, whatever happens to the order's status. */
+  dedupeKey: text('dedupe_key').unique(),
+  wamid: text('wamid').unique(),
+  replyTo: text('reply_to'),
+  sentBy: text('sent_by'),
+  sendAfter: timestamp('send_after').defaultNow().notNull(),
+  claimedAt: timestamp('claimed_at'),
+  sentAt: timestamp('sent_at'),
+  deliveredAt: timestamp('delivered_at'),
+  readAt: timestamp('read_at'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (table) => [index('wa_messages_contact_idx').on(table.contactId, table.id), index('wa_messages_order_idx').on(table.orderId), index('wa_messages_created_idx').on(table.createdAt), index('wa_messages_queue_idx').on(table.sendAfter).where(sql`status in ('queued','sending')`)]);
+
+/** The texts sent to Meta for approval. A new wording is a new version; the old one stays in use until the new one is approved. */
+export const waTemplates = pgTable('wa_templates', {
+  id: serial('id').primaryKey(),
+  event: text('event').notNull(),
+  version: integer('version').notNull(),
+  name: text('name').notNull().unique(),
+  body: text('body').notNull(),
+  category: text('category').notNull(),
+  status: text('status').notNull().default('PENDING'),
+  reason: text('reason').notNull().default(''),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+}, (table) => [uniqueIndex('wa_templates_event_version').on(table.event, table.version)]);

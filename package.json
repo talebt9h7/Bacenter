@@ -11,7 +11,9 @@
     "test:wholesale": "node scripts/wholesale-edit-test.cjs",
     "test:courier": "node scripts/courier-statement-test.cjs",
     "test:finance": "node scripts/finance-test.cjs",
-    "test:wallet": "node scripts/wallet-finder-test.cjs"
+    "test:wallet": "node scripts/wallet-finder-test.cjs",
+    "test:whatsapp": "node scripts/whatsapp-test.cjs",
+    "test:whatsapp-e2e": "node scripts/whatsapp-e2e.cjs"
   },
   "dependencies": {
     "@fontsource/cairo": "^5.3.0",

@@ -12,6 +12,7 @@ import { baghdadDayKey, placedRange, startOfBaghdadToday } from '@/lib/report-pe
 import { getSettings } from '@/lib/settings';
 import { orderStatuses, roundIqd } from '@/lib/iraq';
 import { searchFilter } from '@/lib/order-search';
+import { orderAnswers } from '@/lib/whatsapp/data';
 import { getAccountsSettings, listCouriers } from '@/lib/accounts';
 
 export const metadata = { title: 'Orders' };
@@ -54,6 +55,7 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
   const couriers = courierRows.map(c => ({ id: c.id, name: c.name, active: c.active, defaultFeeIqd: c.defaultFeeIqd, returnFeeIqd: c.returnFeeIqd, rates: (c.rates ?? {}) as Record<string, number> }));
   // Products offered for manual orders show what can still be sold (on hand − pending reservations).
   const catalog = catalogRows.map(row => ({ ...row, stock: Math.max(0, row.stock - (reserved.get(row.variantId) ?? 0)), salePriceIqd: row.salePriceIqd || roundIqd(row.priceCents / 100 * settings.exchangeRate), image: row.image?.[row.primaryIndex] ?? row.image?.[0] ?? null }));
-  const serialised = rows.map(row => ({ ...row, createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString(), paidAt: row.paidAt?.toISOString() ?? null, deliveredAt: row.deliveredAt?.toISOString() ?? null })) as unknown as OrderRow[];
+  const answers = await orderAnswers(rows.map(row => row.id));
+  const serialised = rows.map(row => ({ ...row, waAnswer: answers.get(row.id) ?? null, createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString(), paidAt: row.paidAt?.toISOString() ?? null, deliveredAt: row.deliveredAt?.toISOString() ?? null })) as unknown as OrderRow[];
   return <GlassScope className="admin-page dash gl-page gl-orders" motionKey={`${initialStatus ?? "all"}-${query}-${page}-${fromDay}-${toDay}`}><OrdersHeader stats={stats} /><OrdersTable fromDay={fromDay} toDay={toDay} today={todayKey} rows={serialised} catalog={catalog} costLayers={showProfit ? costLayers : undefined} status={initialStatus ?? 'all'} query={query} page={page} pages={pages} total={totalMatches} counts={matchCounts} pageSize={PAGE_SIZE} couriers={couriers} defaultCourierId={accounts.defaultCourierId} zoneRates={zoneRates} /></GlassScope>;
 }

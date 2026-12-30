@@ -83,6 +83,17 @@ validated and injected on the storefront only (`src/components/tracking.tsx`); e
 `src/lib/track.ts` (view item, add to cart, begin checkout, purchase with the order number as
 event/transaction ID, currency IQD).
 
+**WhatsApp (Cloud API).** `src/lib/whatsapp`: `rules.ts` (texts, phones, errors, signatures; no I/O), `events.ts` (which
+order change deserves a message), `queue.ts` (sending, retries, limits), `inbound.ts` (customer messages and buttons),
+`client.ts` (Graph API). `wa_messages` is both the history and the queue: a row is taken with `FOR UPDATE SKIP LOCKED`, carries
+one `dedupe_key` per order and event, and only moves forward (queued → sending → accepted → sent → delivered → read). Status
+messages wait `delaySeconds` and are checked against the order again before sending. An answer lost after Meta took the message
+stays "sending" for ten minutes; the delivery webhook settles it, so it is not sent twice. Account problems (expired key,
+billing) pause the queue instead of failing messages. Inside the 24-hour window order updates go as free-form replies.
+Setup: apply `drizzle/0043`, connect the number in Admin → WhatsApp → Settings, then run `docs/whatsapp-cron.sql`. Keys are
+encrypted with `ADMIN_SESSION_SECRET` (or `WHATSAPP_KEY`); changing it means entering them again. Any new code that changes an
+order's status should call `announceStatus()`.
+
 **Coupons.** A coupon use is claimed atomically at checkout (so a limited coupon can't be
 over-used) and given back if the order is cancelled, returned or deleted.
 
@@ -91,6 +102,8 @@ over-used) and given back if the order is cancelled, returned or deleted.
 ```bash
 npm run typecheck
 npm run lint
+npm run test:whatsapp       # rules only
+npm run test:whatsapp-e2e   # full path against a stand-in for Meta; see the top of the script
 # End-to-end checks for stock, money and permissions. They create data: local database only.
 TEST_BASE_URL=http://localhost:3000 DATABASE_URL=postgresql://...local... ADMIN_PASSWORD=... node scripts/e2e-audit.cjs
 # Unit checks for the money formulas

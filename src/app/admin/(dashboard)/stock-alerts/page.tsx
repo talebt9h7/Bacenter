@@ -5,6 +5,8 @@ import { stockAlerts } from '@/db/schema';
 import { requireAdminSection } from '@/lib/admin-auth';
 import { getAllProducts } from '@/lib/products';
 import { getSettings } from '@/lib/settings';
+import { getConfig } from '@/lib/whatsapp/config';
+import { approvedTemplate } from '@/lib/whatsapp/templates';
 import { primaryImage } from '@/lib/types';
 import { StockAlertsManager, type AlertGroup } from '@/components/admin/stock-alerts-manager';
 
@@ -32,5 +34,6 @@ export default async function StockAlertsPage() {
     g.people.push({ id: r.id, name: r.name, phone: r.phone, status: r.status === 'contacted' ? 'contacted' : 'waiting', createdAt: r.createdAt.toISOString() });
   }
   const base = (settings.canonicalBaseUrl || 'https://ur-leather.shop').replace(/\/$/, '');
-  return <StockAlertsManager initial={[...groups.values()]} base={base} />;
+  const wa = await getConfig(), direct = wa.mode !== 'off' && !!wa.connectedAt && !!(await approvedTemplate('back_in_stock'));
+  return <StockAlertsManager initial={[...groups.values()]} base={base} api={direct} />;
 }

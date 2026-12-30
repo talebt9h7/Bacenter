@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAdminSection } from '@/lib/admin-auth';
 import { logActivity } from '@/lib/activity-log';
 import { orderWithEvents, partialDeliver } from '@/lib/orders';
+import { announceStatus } from '@/lib/whatsapp/events';
 
 export const dynamic = 'force-dynamic';
 type Context = { params: Promise<{ id: string }> };
@@ -24,6 +25,7 @@ export async function POST(request: NextRequest, { params }: Context) {
   const note = typeof body.note === 'string' ? body.note.trim().slice(0, 300) : '';
   try {
     await partialDeliver(Number(id), received, note || undefined);
+    await announceStatus(Number(id), 'delivered');
     const data = await orderWithEvents(Number(id));
     const returned = ((data?.order?.returnedItems ?? []) as { name: string; color: string; quantity: number }[]).map(r => `${r.name} (${r.color}) ×${r.quantity}`).join(', ');
     await logActivity(session, 'partial_return', 'order', id, `${data?.order?.reference ?? id} · returned: ${returned}`);

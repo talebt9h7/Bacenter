@@ -7,11 +7,11 @@ import { CommandPalette, type PaletteLink } from './command-palette';
 import type { AdminActor, AdminSection } from '@/lib/admin-auth';
 import { useLanguage } from '@/components/language-provider';
 import { adminT, type AppLanguage } from '@/lib/i18n';
-import { Boxes, ExternalLink, FileText, Images, LayoutDashboard, LogOut, Menu, MessageSquare, Package, Settings, ShoppingCart, Tag, Truck, Users, X, BarChart3, CircleDollarSign, UserCog, ShieldCheck, PlayCircle, TrendingUp, WalletCards, MapPin, Percent, Bell, BellRing, Gift, Store, Star, CreditCard, Search, ChevronDown, Wallet } from 'lucide-react';
+import { Boxes, ExternalLink, FileText, Images, LayoutDashboard, LogOut, Menu, MessageCircle, MessageSquare, Package, Settings, ShoppingCart, Tag, Truck, Users, X, BarChart3, CircleDollarSign, UserCog, ShieldCheck, PlayCircle, TrendingUp, WalletCards, MapPin, Percent, Bell, BellRing, Gift, Store, Star, CreditCard, Search, ChevronDown, Wallet } from 'lucide-react';
 
 const groups = [
   { title: 'Overview', links: [{ href: '/admin', label: 'Dashboard', icon: LayoutDashboard, exact: true }, { href: '/admin/reports', label: 'Reports', icon: BarChart3 }] },
-  { title: 'Sales', links: [{ href: '/admin/orders', label: 'Orders', icon: ShoppingCart }, { href: '/admin/customers', label: 'Customers', icon: Users }, { href: '/admin/wholesale', label: 'Wholesale', icon: Store }, { href: '/admin/stock-alerts', label: 'Back-in-stock requests', icon: BellRing }, { href: '/admin/messages', label: 'Inbox', icon: MessageSquare }, { href: '/admin/reviews', label: 'Reviews', icon: Star }] },
+  { title: 'Sales', links: [{ href: '/admin/orders', label: 'Orders', icon: ShoppingCart }, { href: '/admin/customers', label: 'Customers', icon: Users }, { href: '/admin/wholesale', label: 'Wholesale', icon: Store }, { href: '/admin/stock-alerts', label: 'Back-in-stock requests', icon: BellRing }, { href: '/admin/whatsapp', label: 'WhatsApp', icon: MessageCircle }, { href: '/admin/messages', label: 'Inbox', icon: MessageSquare }, { href: '/admin/reviews', label: 'Reviews', icon: Star }] },
   { title: 'Marketing', links: [{ href: '/admin/promotions', label: 'Offers & Sales', icon: Percent }, { href: '/admin/bundles', label: 'Bundles', icon: Gift }, { href: '/admin/coupons', label: 'Coupons', icon: Tag }] },
   { title: 'Catalog', links: [{ href: '/admin/products', label: 'Products', icon: Package }, { href: '/admin/categories', label: 'Categories', icon: Tag }, { href: '/admin/collections', label: 'Collections', icon: Images }, { href: '/admin/inventory', label: 'Inventory', icon: Boxes }, { href: '/admin/purchases', label: 'Purchases & Suppliers', icon: ShoppingCart }] },
   { title: 'Finance', links: [{ href: '/admin/revenue', label: 'Revenue', icon: CircleDollarSign }, { href: '/admin/profit', label: 'Profit', icon: TrendingUp }, { href: '/admin/finance', label: 'Expenses', icon: WalletCards }, { href: '/admin/accounts', label: 'Accounts', icon: Wallet }] },
@@ -19,7 +19,7 @@ const groups = [
   { title: 'Configuration', links: [{ href: '/admin/settings', label: 'Settings', icon: Settings }, { href: '/admin/shipping', label: 'Delivery · Iraq', icon: Truck }, { href: '/admin/payments', label: 'Electronic payments', icon: CreditCard }, { href: '/admin/integrations', label: 'Notifications & tracking', icon: Bell }, { href: '/admin/team', label: 'Team & Permissions', icon: UserCog }, { href: '/admin/activity', label: 'Activity Log', icon: FileText }, { href: '/admin/backup', label: 'Backup & Restore', icon: ShieldCheck }] },
 ];
 const pathSections: Record<string, AdminSection> = {
-  '/admin/reports':'finance','/admin/orders':'sales','/admin/customers':'sales','/admin/coupons':'sales','/admin/promotions':'sales','/admin/bundles':'catalog','/admin/wholesale':'sales','/admin/reviews':'sales','/admin/stock-alerts':'sales',
+  '/admin/reports':'finance','/admin/orders':'sales','/admin/customers':'sales','/admin/coupons':'sales','/admin/promotions':'sales','/admin/bundles':'catalog','/admin/wholesale':'sales','/admin/reviews':'sales','/admin/stock-alerts':'sales','/admin/whatsapp':'sales',
   '/admin/products':'catalog','/admin/categories':'catalog','/admin/collections':'catalog','/admin/inventory':'catalog','/admin/purchases':'catalog',
   '/admin/homepage':'storefront','/admin/sections':'storefront','/admin/media':'storefront','/admin/navigation':'storefront','/admin/footer':'storefront','/admin/banners':'storefront','/admin/content':'storefront','/admin/videos':'storefront','/admin/messages':'storefront','/admin/stores':'storefront',
   '/admin/accounts':'finance','/admin/revenue':'finance','/admin/profit':'finance','/admin/finance':'finance','/admin/shipping':'configuration','/admin/settings':'configuration','/admin/integrations':'configuration','/admin/payments':'configuration','/admin/team':'team','/admin/activity':'configuration','/admin/seo':'configuration','/admin/redirects':'configuration','/admin/backup':'configuration',
@@ -67,7 +67,7 @@ export function AdminNav({ actor }: { actor: AdminActor }) {
     setCollapsed(list => { const next = list.includes(title) ? list.filter(x => x !== title) : [...list, title]; try { localStorage.setItem('ur-admin-nav-collapsed', JSON.stringify(next)); } catch { /* storage blocked */ } return next; });
   }
   // Live counts for the badges next to the links (new orders, open messages, reviews, low stock).
-  const [pulse, setPulse] = useState<{ pendingOrders: number; openMessages: number; pendingReviews: number; stockAlerts: number; lowStock: number } | null>(null);
+  const [pulse, setPulse] = useState<{ whatsapp: number; pendingOrders: number; openMessages: number; pendingReviews: number; stockAlerts: number; lowStock: number } | null>(null);
   const lastPulse = useRef(0);
   useEffect(() => {
     let alive = true;
@@ -81,6 +81,7 @@ export function AdminNav({ actor }: { actor: AdminActor }) {
   const tr = (label: string) => adminT(label as keyof typeof import('@/lib/i18n').adminTranslations, language as AppLanguage);
   const badges: Record<string, { n: number; tone: string; title: string }> = pulse ? {
     '/admin/orders': { n: pulse.pendingOrders, tone: 'hot', title: language === 'ar' ? 'طلبات بانتظار التأكيد' : 'Orders awaiting confirmation' },
+    '/admin/whatsapp': { n: pulse.whatsapp, tone: 'hot', title: language === 'ar' ? 'محادثات ما انقرت' : 'Unread chats' },
     '/admin/messages': { n: pulse.openMessages, tone: 'hot', title: language === 'ar' ? 'رسائل مفتوحة' : 'Open messages' },
     '/admin/stock-alerts': { n: pulse.stockAlerts, tone: 'hot', title: language === 'ar' ? 'زباين ينتظرون قطعة نافدة' : 'Shoppers waiting for a sold-out piece' },
     '/admin/reviews': { n: pulse.pendingReviews, tone: '', title: language === 'ar' ? 'تقييمات بانتظار المراجعة' : 'Reviews awaiting approval' },

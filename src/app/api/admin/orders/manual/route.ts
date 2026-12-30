@@ -1,5 +1,5 @@
 import { variantNameSql } from '@/lib/variant-sql';
-import { NextRequest, NextResponse } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
 import { randomBytes } from 'node:crypto';
 import { eq, sql } from 'drizzle-orm';
 import { db } from '@/db';
@@ -12,6 +12,7 @@ import { assertAvailable, consumeInventoryBatches, logActivity, orderProductProf
 import { statusHoldsStock } from '@/lib/reservations';
 import { getSettings } from '@/lib/settings';
 import { invalidateCatalog } from '@/lib/cache-tags';
+import { announceOrder, announceStatus } from '@/lib/whatsapp/events';
 
 export async function POST(request: NextRequest) {
   if (!(await requireAdminSection('sales', 'manage'))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
@@ -82,6 +83,9 @@ export async function POST(request: NextRequest) {
     });
     invalidateCatalog();
     await logActivity('create', 'order', result.id, `Manual order ${result.reference} · ${source}`);
+    // A sale already handed over needs no message.
+    if (status === 'pending') after(() => announceOrder(result.id));
+    else if (status !== 'delivered') await announceStatus(result.id, status);
     return NextResponse.json(result, { status: 201 });
   } catch (error) {
     const message = error instanceof Error ? error.message : '';

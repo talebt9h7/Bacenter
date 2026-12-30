@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useState } from 'react';
-import { BellRing, Check, Clock, LoaderCircle, MessageCircle, Package, PackageCheck, RotateCcw, Trash2, Users } from 'lucide-react';
+import { BellRing, Check, Clock, LoaderCircle, MessageCircle, Package, PackageCheck, RotateCcw, Send, Trash2, Users } from 'lucide-react';
 import { useLanguage } from '@/components/language-provider';
 import { mediaSrc } from '@/lib/types';
 import { api, useFlash } from './ui';
@@ -13,7 +13,7 @@ export type AlertGroup = { key: string; productId: string; name: string; nameAr:
 type Tab = 'ready' | 'waiting' | 'contacted';
 
 /** Admin → Back-in-stock requests: who is waiting for which colour, ready to message once it is back. */
-export function StockAlertsManager({ initial, base }: { initial: AlertGroup[]; base: string }) {
+export function StockAlertsManager({ initial, base, api: direct = false }: { initial: AlertGroup[]; base: string; api?: boolean }) {
   const { language } = useLanguage();
   const ar = language === 'ar', lang = ar ? 'ar' : 'en';
   const tt = (en: string, a: string) => ar ? a : en;
@@ -38,6 +38,15 @@ export function StockAlertsManager({ initial, base }: { initial: AlertGroup[]; b
       await api(`/api/admin/stock-alerts/${p.id}`, { method: 'PATCH', json: { status } });
       setGroups(gs => gs.map(g => ({ ...g, people: g.people.map(x => x.id === p.id ? { ...x, status } : x) })));
       success(status === 'contacted' ? tt('Marked as contacted.', 'انتقل إلى "تم التواصل".') : tt('Back on the waiting list.', 'رجع لقائمة الانتظار.'));
+    } catch (e) { fail(e); } finally { setBusy(null); }
+  }
+  /** Sends the approved "it's back" text from the shop's own number. */
+  async function send(p: AlertPerson) {
+    setBusy(p.id);
+    try {
+      await api(`/api/admin/stock-alerts/${p.id}/whatsapp`, { method: 'POST' });
+      setGroups(gs => gs.map(g => ({ ...g, people: g.people.map(x => x.id === p.id ? { ...x, status: 'contacted' as const } : x) })));
+      success(tt(`Sent to ${p.name}.`, `انرسلت الرسالة إلى ${p.name}.`));
     } catch (e) { fail(e); } finally { setBusy(null); }
   }
   async function remove(p: AlertPerson) {
@@ -80,7 +89,8 @@ export function StockAlertsManager({ initial, base }: { initial: AlertGroup[]; b
           <ul>{people.map(p => <li key={p.id}>
             <div className="sa-who"><b>{p.name}</b><a href={`tel:${p.phone}`} dir="ltr">{p.phone}</a><small>{ago(p.createdAt, lang)}</small></div>
             <div className="sa-actions">
-              <a className={`admin-btn admin-btn-sm ${g.stock > 0 && p.status === 'waiting' ? 'admin-btn-primary' : 'admin-btn-ghost'}`} href={whatsapp(g, p)} target="_blank" rel="noreferrer"><MessageCircle size={14} /> {tt('WhatsApp', 'واتساب')}</a>
+              {direct && g.stock > 0 && p.status === 'waiting' && <button type="button" className="admin-btn admin-btn-primary admin-btn-sm" disabled={busy === p.id} onClick={() => void send(p)}>{busy === p.id ? <LoaderCircle size={14} className="spin" /> : <Send size={14} />} {tt('Send', 'ابعث الرسالة')}</button>}
+              <a className={`admin-btn admin-btn-sm ${g.stock > 0 && p.status === 'waiting' && !direct ? 'admin-btn-primary' : 'admin-btn-ghost'}`} href={whatsapp(g, p)} target="_blank" rel="noreferrer"><MessageCircle size={14} /> {tt('WhatsApp', 'واتساب')}</a>
               <button type="button" className="admin-btn admin-btn-ghost admin-btn-sm" disabled={busy === p.id} onClick={() => void setStatus(p, p.status === 'waiting' ? 'contacted' : 'waiting')}>{busy === p.id ? <LoaderCircle size={14} className="spin" /> : p.status === 'waiting' ? <Check size={14} /> : <RotateCcw size={14} />} {p.status === 'waiting' ? tt('Contacted', 'تم التواصل') : tt('Undo', 'رجّعه')}</button>
               <button type="button" className="admin-btn admin-btn-danger-ghost admin-btn-sm" disabled={busy === p.id} aria-label={tt(`Delete ${p.name}`, `مسح ${p.name}`)} onClick={() => void remove(p)}><Trash2 size={14} /></button>
             </div>

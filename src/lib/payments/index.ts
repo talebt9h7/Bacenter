@@ -1,9 +1,11 @@
+import { after } from 'next/server';
 import { getAccountsSettings } from '@/lib/accounts';
 import { gatewayFee } from '@/lib/accounts-rules';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { and, desc, eq } from 'drizzle-orm';
 import { db } from '@/db';
 import { cartBundles, cartItems, orderEvents, orders, payments } from '@/db/schema';
+import { announceOrder } from '../whatsapp/events';
 import { broadcast } from '../notify';
 import { getSettings } from '../settings';
 import { gatewayReady, getPaymentSettings, type PaymentProvider } from './config';
@@ -97,6 +99,8 @@ export async function applyStatus(payment: PaymentRow, status: PayStatus, raw?: 
         `👤 ${order.name} · ${order.phone}`,
         base ? `${base}/admin/orders/${order.id}` : '',
       ].filter(Boolean).join('\n')).catch(() => {});
+      // After the gateway has its answer; outside a request there is nothing to wait for.
+      try { after(() => announceOrder(order.id, 'order_paid')); } catch { await announceOrder(order.id, 'order_paid'); }
     }
   } else if (status === 'refunded') {
     await db.update(orders).set({ paymentStatus: 'refunded', paidTo: null, paidAt: null, gatewayFeeIqd: 0, updatedAt: now }).where(eq(orders.id, payment.orderId));

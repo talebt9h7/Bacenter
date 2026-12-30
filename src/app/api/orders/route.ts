@@ -1,5 +1,6 @@
 import { after, NextRequest, NextResponse } from 'next/server';
 import { notifyItemsAdded, notifyNewOrder } from '@/lib/notify';
+import { announceOrder } from '@/lib/whatsapp/events';
 import { requestUser, sendCapi } from '@/lib/meta-capi';
 import { getBundleById, splitBundlePrice, withSelection } from '@/lib/bundles';
 import { randomBytes } from 'node:crypto';
@@ -195,6 +196,8 @@ export async function POST(request: NextRequest) {
       if (!pay) await emptyBag(db, sessionId);
     }
     const { orderId: _orderId, ...response } = result; void _orderId;
+    // An order waiting for its online payment is announced to the customer when the payment arrives (lib/payments).
+    if (!pay) after(() => announceOrder(_orderId));
     return NextResponse.json({ ...response, payment: pay, paymentError: payError }, { status: 201 });
   } catch (error) {
     if (error instanceof CheckoutError) return NextResponse.json({ error: tr(error.message) }, { status: 409 });

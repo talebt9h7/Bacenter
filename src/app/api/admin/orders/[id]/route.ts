@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAdminSection } from '@/lib/admin-auth';
 import { iraqPhonePattern, normalizeIraqPhone, orderStatuses, statusTransitions, type OrderStatus } from '@/lib/iraq';
 import { logActivity } from '@/lib/activity-log';
+import { announceStatus } from '@/lib/whatsapp/events';
 import { deleteOrder, orderWithEvents, transitionOrder, updateOrderDetails } from '@/lib/orders';
 
 export const dynamic = 'force-dynamic';
@@ -42,6 +43,7 @@ export async function PATCH(request: NextRequest, { params }: Context) {
   const paymentStatus = typeof body.paymentStatus === 'string' && ['unpaid', 'paid', 'refunded'].includes(body.paymentStatus) ? body.paymentStatus : undefined;
   try {
     await transitionOrder(Number(id), next, { trackingNumber: typeof body.trackingNumber === 'string' ? body.trackingNumber.trim().slice(0, 80) : undefined, courier: typeof body.courier === 'string' ? body.courier.trim().slice(0, 80) : undefined, adminNote: typeof body.adminNote === 'string' ? body.adminNote.trim().slice(0, 2000) : undefined, paymentStatus, paidTo: typeof body.paidTo === 'string' ? body.paidTo : undefined });
+    if (next !== currentStatus) await announceStatus(Number(id), next);
     return NextResponse.json(await orderWithEvents(Number(id)));
   } catch (error) {
     const message = error instanceof Error ? error.message : '';
