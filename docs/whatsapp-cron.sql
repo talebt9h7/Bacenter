@@ -4,6 +4,7 @@
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
 select cron.schedule('whatsapp-queue', '* * * * *', $$
+  delete from cron.job_run_details where end_time < now() - interval '1 day'; -- keep the job's own log short
   select net.http_post(
     url := 'https://ur-leather.shop/api/cron/whatsapp',
     headers := jsonb_build_object('Content-Type', 'application/json', 'Authorization', 'Bearer ' || (select value->>'workerSecret' from public.settings where key = 'whatsappApi')),
