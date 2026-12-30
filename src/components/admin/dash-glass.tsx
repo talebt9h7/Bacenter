@@ -5,7 +5,7 @@
  * hatched orange bars, smooth lines with a glow at the point in focus. Motion comes from GSAP
  * (entrances, line drawing, counters, the sliding period pill) and is skipped for reduced motion.
  */
-import Link from 'next/link';
+import Link from '@/components/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState, useTransition, type ReactNode, type RefObject } from 'react';
 import gsap from 'gsap';

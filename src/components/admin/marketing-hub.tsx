@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { BadgePercent, Gem, Gift, Megaphone, Plus, RotateCcw, ShoppingBag, Sparkles, Tag, Timer, UserCheck, type LucideIcon } from 'lucide-react';
 import { useLanguage } from '@/components/language-provider';
 import type { MarketingIdea, MarketingOverview, StoreOffers } from '@/lib/marketing/data';

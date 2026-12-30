@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, LoaderCircle, Minus, Plus, RotateCcw, ShoppingBag, Trash2, Truck } from 'lucide-react';
 import { useStore } from './store-provider';

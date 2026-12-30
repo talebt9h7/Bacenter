@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useState, type ReactNode } from 'react';
 import { ArrowRight, BadgeCheck, Check, ChevronDown, Copy, ExternalLink, KeyRound, LoaderCircle, MessageCircle, Power, RefreshCw, Save, Send, SlidersHorizontal, Unplug } from 'lucide-react';
 import { useLanguage } from '@/components/language-provider';

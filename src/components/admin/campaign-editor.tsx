@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CalendarClock, ChartNoAxesColumn, ChevronRight, Copy, ExternalLink, ImagePlus, LoaderCircle, MessageSquareText, Pause, Play, Reply, Save, Send, Smartphone, Square, Trash2, Users, X } from 'lucide-react';

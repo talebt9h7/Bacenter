@@ -1,6 +1,6 @@
 'use client';
 const hasAr = (v?: string | null): v is string => !!v && /[\u0600-\u06FF]/.test(v);
-import Link from 'next/link';
+import Link from '@/components/link';
 import { mediaSrc } from '@/lib/types';
 import { useState } from 'react';
 import { ArrowRight, Check, Globe2, Camera as Instagram, LoaderCircle, MapPin, Star, CirclePlay as Youtube } from 'lucide-react';

@@ -1,7 +1,7 @@
 'use client';
 import { groupInt, numberFormat } from '@/lib/number-format';
 import { track } from '@/lib/track';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { UserRound, ArrowLeft, ArrowRight, Banknote, Check, CreditCard, CheckCircle2, ChevronDown, LoaderCircle, LockKeyhole, MapPin, MessageCircle, Package, PhoneCall, RotateCcw, ShoppingBag, Tag, Truck, X } from 'lucide-react';
 import { useStore } from './store-provider';

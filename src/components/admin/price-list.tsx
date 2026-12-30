@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { ArrowRight, Check, ChevronDown, LoaderCircle, Plus, Printer, RotateCcw, Save, Settings2, Trash2, FileSpreadsheet } from 'lucide-react';
 import { applyOverride, defaultPriceList, type PriceListData, type PriceListRow, type PriceListSettings, type PriceOverride, type PriceTerm, type PriceTier } from '@/lib/wholesale-price-list';

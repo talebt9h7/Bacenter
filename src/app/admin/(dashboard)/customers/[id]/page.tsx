@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { requireAdminSection } from '@/lib/admin-auth';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import { ArrowLeft, ShoppingBag, WalletCards, Tag, Repeat2 } from 'lucide-react';
 import { db } from '@/db';

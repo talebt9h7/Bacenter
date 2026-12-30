@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useState } from 'react';
 import { AlertTriangle, CheckCheck, LoaderCircle, MessageCircle, MessagesSquare, RotateCcw, Settings, Wallet } from 'lucide-react';
 import { useLanguage } from '@/components/language-provider';

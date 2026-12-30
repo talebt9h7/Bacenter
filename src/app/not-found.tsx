@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/link';
 import { ArrowRight, Compass } from 'lucide-react';
 import { StoreProvider } from '@/components/store-provider';
 import { getPublicSettings } from '@/lib/settings';

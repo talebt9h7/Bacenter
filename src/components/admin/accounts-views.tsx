@@ -1,6 +1,6 @@
 'use client';
 import { RangeFilter } from './range-filter';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useMemo, useRef, useState } from 'react';
 import { useGlassMotion } from './dash-glass';

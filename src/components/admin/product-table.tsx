@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Check, GripVertical, LayoutGrid, List, ListOrdered, LoaderCircle, Pencil, Search, X } from 'lucide-react';
 import { useLanguage } from '@/components/language-provider';

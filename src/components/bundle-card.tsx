@@ -1,6 +1,6 @@
 'use client';
 import { ArrowLeft, ArrowRight, Gift, Tag } from 'lucide-react';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { mediaSrc } from '@/lib/types';
 import type { BundleView } from '@/lib/bundles';
 import { useStore } from './store-provider';

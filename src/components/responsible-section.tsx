@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { ArrowLeft, ArrowRight, Gem, Hand, ShieldCheck, Truck } from 'lucide-react';
 import { useStore } from './store-provider';
 import { useLanguage } from './language-provider';

@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useState } from 'react';
 import { BellRing, Check, Clock, LoaderCircle, MessageCircle, Package, PackageCheck, RotateCcw, Send, Trash2, Users } from 'lucide-react';
 import { useLanguage } from '@/components/language-provider';

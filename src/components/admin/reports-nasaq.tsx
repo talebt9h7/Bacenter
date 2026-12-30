@@ -6,7 +6,7 @@
  * export; a row of six figure cards; then chart cards (area, line, bars, donut), ranked
  * progress cards and short lists. Nasaq's blue is UR brown here.
  */
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useRouter } from 'next/navigation';
 import { AlertTriangle, BadgeDollarSign, Boxes, Clock, MapPin, Package, PieChart as PieIcon, Printer, Receipt, ShoppingBag, ShoppingCart, Target, Users, Wallet, Zap } from 'lucide-react';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';

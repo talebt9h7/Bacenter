@@ -1,7 +1,7 @@
 'use client';
 
 import { RangeFilter } from './range-filter';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { AccountsTabs } from './accounts-views';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, type ReactNode } from 'react';

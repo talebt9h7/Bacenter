@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useState } from 'react';
 import { CheckCircle2, Copy, CreditCard, LoaderCircle, PlugZap, RefreshCw, Save, ShieldCheck, Wallet } from 'lucide-react';
 import { useLanguage } from '@/components/language-provider';

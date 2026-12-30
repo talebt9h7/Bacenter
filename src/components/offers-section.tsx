@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { ArrowRight } from 'lucide-react';
 import { mediaSrc, mediaSrcSet, primaryImage, type Product } from '@/lib/types';
 import { offerPricing } from '@/lib/variants';
@@ -50,7 +50,7 @@ function SingleOffer({ product, ar }: { product: Product; ar: boolean }) {
   const image = primaryImage(color);
   const href = `/products/${product.id}?color=${encodeURIComponent(color.name)}`;
   return <article className="offer-solo">
-    <Link href={href} prefetch className="offer-solo-photo" aria-label={name}>
+    <Link href={href} className="offer-solo-photo" aria-label={name}>
       <img src={mediaSrc(image, 960)} srcSet={mediaSrcSet(image, [480, 640, 960, 1280])} sizes="(max-width: 767px) 100vw, 50vw" alt={name} loading="lazy" />
     </Link>
     <div className="offer-solo-copy">
@@ -59,7 +59,7 @@ function SingleOffer({ product, ar }: { product: Product; ar: boolean }) {
       <p className="offer-solo-price"><b>{varies && (ar ? 'من ' : 'From ')}{moneyIqd(price)}</b>{regular > price && <s>{moneyIqd(regular)}</s>}</p>
       {regular > price && <span className="offer-solo-save">{ar ? `وفّر ${moneyIqd(regular - price)}` : `Save ${moneyIqd(regular - price)}`}</span>}
       {promo.showCountdown && <PromoCountdown endsAt={promo.endsAt} language={ar ? 'ar' : 'en'} />}
-      <Link href={href} prefetch className="offer-solo-cta">{ar ? 'تسوق العرض' : 'Shop the offer'}</Link>
+      <Link href={href} className="offer-solo-cta">{ar ? 'تسوق العرض' : 'Shop the offer'}</Link>
     </div>
   </article>;
 }

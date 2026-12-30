@@ -116,7 +116,7 @@ export function flyToCart(candidates: FlySource, image: string, onLand?: () => v
 
 /**
  * "Open container", without covering the screen: tapping a card only remembers where its photo
- * was and lets the link navigate as usual (prefetched, so normally instant). When the product page
+ * was and lets the link navigate as usual. When the product page
  * appears, it grows its big photo out of that spot and slides the details up (playProductOpen).
  * Nothing is drawn while the page loads, so a slow network never shows a frozen copy.
  */

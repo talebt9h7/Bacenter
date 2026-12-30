@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { BadgeCheck, Check, Clock, EyeOff, LoaderCircle, MessageSquareReply, Plus, Star, Trash2, X } from 'lucide-react';
 import { useLanguage } from '@/components/language-provider';
 import { api, Modal, useFlash } from './ui';

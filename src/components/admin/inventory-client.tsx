@@ -1,6 +1,6 @@
 'use client';
 import { normalizeSearch } from '@/lib/search-text';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { ChevronDown, LoaderCircle, Pencil, Minus, PackagePlus, Plus, Search, Trash2, X } from 'lucide-react';

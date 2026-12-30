@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, ChevronRight, SlidersHorizontal, X } from 'lucide-react';
 import { categories as builtInCategories } from '@/lib/catalog';

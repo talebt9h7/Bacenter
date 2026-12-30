@@ -5,7 +5,7 @@
  * charts. Styles live in admin-dashboard.css (dash-*). Charts read left-to-right (time) in both
  * languages; labels are passed in already translated.
  */
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowDownRight, ArrowUpRight, Sparkles } from 'lucide-react';
 

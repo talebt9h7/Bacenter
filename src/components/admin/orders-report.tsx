@@ -2,7 +2,7 @@
 
 /** Reports → orders report: how many orders came in over the chosen dates, from where, and what each one earns. */
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { ClipboardList, Megaphone } from 'lucide-react';
 import type { ReportsData } from '@/lib/reports-data';
 import { Num } from './dash-glass';

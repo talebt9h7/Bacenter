@@ -1,7 +1,6 @@
 import { OpenPhoto } from '@/components/open-photo';
 
 // Shown the moment a product link is clicked, while the page data loads.
-// It also lets Next.js prefetch the page shell from product cards ahead of the click.
 export default function ProductLoading() {
   return (
     <main className="product-page product-page-loading" aria-busy="true" aria-label="Loading product">

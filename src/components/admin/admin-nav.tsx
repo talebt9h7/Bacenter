@@ -1,6 +1,6 @@
 'use client';
 import { ThemeButton, ThemeSwitch, useAdminTheme } from './theme-toggle';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CommandPalette, type PaletteLink } from './command-palette';

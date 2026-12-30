@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useEffect, useState } from 'react';
 import { BadgeCheck, Check, Gift, Plus, ShieldCheck, Tag, Truck } from 'lucide-react';
 import { mediaSrc, mediaSrcSet } from '@/lib/types';

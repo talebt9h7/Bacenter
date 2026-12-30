@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { BadgePercent, Lightbulb, Megaphone, UserCheck, UsersRound } from 'lucide-react';

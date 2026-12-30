@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { Boxes, Eye, ImageOff, Layers, Package, PackageX, Plus } from 'lucide-react';
 import { Kpi } from './dash-ui';
 import { useLanguage } from '@/components/language-provider';

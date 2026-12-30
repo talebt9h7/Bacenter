@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Banknote, Check, CreditCard, LoaderCircle, Package, PackageCheck, PhoneCall, Plus, Search, Truck, X } from 'lucide-react';

@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Check, LoaderCircle, RefreshCw, Search, Undo2, X } from 'lucide-react';
 import { api, Modal, useFlash } from './ui';

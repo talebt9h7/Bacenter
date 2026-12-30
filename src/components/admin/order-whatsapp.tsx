@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useCallback, useEffect, useState } from 'react';
 import { LoaderCircle, MessageCircle, RotateCcw, Send, X } from 'lucide-react';
 import { useLanguage } from '@/components/language-provider';

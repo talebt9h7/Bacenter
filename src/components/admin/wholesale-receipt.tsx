@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ArrowRight, Check, ChevronDown, ImagePlus, LayoutTemplate, LoaderCircle, Printer, RotateCcw, Save, Settings2, X } from 'lucide-react';
 import type { WholesaleInvoice } from '@/lib/wholesale-data';

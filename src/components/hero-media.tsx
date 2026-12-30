@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { mediaSrc } from '@/lib/types';
 import type { HeroLayout, HeroMedia as Media, HeroMode, HeroRingHeading } from '@/lib/hero-ring';

@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Clock, CreditCard, ExternalLink, LoaderCircle, RefreshCw, Smartphone, XCircle } from 'lucide-react';
 import { useLanguage } from './language-provider';

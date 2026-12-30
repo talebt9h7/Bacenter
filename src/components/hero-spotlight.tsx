@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { mediaSrc, mediaSrcSet, primaryImage, type Product } from '@/lib/types';
@@ -70,7 +70,7 @@ function Slide({ product, hasHead, colorId, onColor }: { product: Product; hasHe
   const img = primaryImage(color);
 
   return <div className="hs-slide">
-    <Link href={href} prefetch className="hs-media" aria-label={name}>
+    <Link href={href} className="hs-media" aria-label={name}>
       <img key={color?.id} src={mediaSrc(img, 960)} srcSet={mediaSrcSet(img, [480, 640, 960, 1280])} sizes="(max-width: 767px) 86vw, 46vw" alt={name} fetchPriority="high" />
       <span className="hs-shadow" aria-hidden="true" />
     </Link>
@@ -84,7 +84,7 @@ function Slide({ product, hasHead, colorId, onColor }: { product: Product; hasHe
         {swatches.map(c => <button type="button" key={c.id} title={ar ? (c.nameAr || c.name) : c.name} aria-label={ar ? (c.nameAr || c.name) : c.name} aria-pressed={c.id === color?.id} className={c.id === color?.id ? 'on' : ''} style={{ '--sw': swatch(c.hex) } as React.CSSProperties} onClick={() => onColor(c.id)} />)}
       </div>}
       <div className="hs-actions">
-        <Link href={href} prefetch className="hs-cta">{ar ? 'شوف التفاصيل' : 'See details'}</Link>
+        <Link href={href} className="hs-cta">{ar ? 'شوف التفاصيل' : 'See details'}</Link>
         <Link href="/products/category/all" className="hs-link">{ar ? 'كل المنتجات' : 'All products'}</Link>
       </div>
     </div>

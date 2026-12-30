@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/link';
 import { MessageCircle, PackageOpen, Repeat2, ShoppingBag, Users, WalletCards } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { useGlassMotion } from './dash-glass';

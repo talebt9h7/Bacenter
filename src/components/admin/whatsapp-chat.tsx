@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowRight, Ban, Bell, BellOff, ChevronDown, Copy, Download, ExternalLink, FileText, LoaderCircle, MessagesSquare, Pause, Play, Plus, Reply, RotateCcw, Search, Send, ShoppingBag, X } from 'lucide-react';
 import { orderStatusT } from '@/lib/i18n';
