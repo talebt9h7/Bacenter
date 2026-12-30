@@ -94,6 +94,14 @@ Setup: apply `drizzle/0043`, connect the number in Admin → WhatsApp → Settin
 encrypted with `ADMIN_SESSION_SECRET` (or `WHATSAPP_KEY`); changing it means entering them again. Any new code that changes an
 order's status should call `announceStatus()`.
 
+**Marketing (Admin → Marketing).** Campaigns are rows in `wa_campaigns`; their recipients are ordinary queue rows with
+`kind = 'campaign'`, always behind order messages. `consent.ts` is the only place that records permission: what a person says on
+WhatsApp beats the checkout box and staff. `audience-rules.ts` decides who fits (pure, also used in the browser), `campaigns.ts`
+submits the text to Meta, freezes the list at the start, spreads it over 10:00–21:00 Baghdad within the daily limit, pauses on
+too many stops or failures, and works out results. Consent and the daily limit are checked again for each person at sending.
+"Direct" orders followed a press on the campaign's button (`/t/c-…`) or used its code; the wider figure is every order a
+recipient placed within seven days.
+
 **Coupons.** A coupon use is claimed atomically at checkout (so a limited coupon can't be
 over-used) and given back if the order is cancelled, returned or deleted.
 

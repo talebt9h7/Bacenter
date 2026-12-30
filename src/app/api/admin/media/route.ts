@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/db';
-import { banners, contentPages, media, productVariants, settings } from '@/db/schema';
+import { banners, contentPages, media, productVariants, settings, waCampaigns } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 import { requireAdminSection } from '@/lib/admin-auth';
 
@@ -31,7 +31,8 @@ export async function DELETE(request: NextRequest) {
     db.select({ value: settings.value }).from(settings),
   ]);
   const used = variantRows.some(r => (r.images ?? []).includes(url) || r.videoPoster === url || r.video === `/api/video/${id}`) || bannerRows.some(r => r.image === url || r.mobileImage === url) || pageRows.some(r => r.image === url || JSON.stringify(r.sections ?? []).includes(url)) || settingRows.some(r => JSON.stringify(r.value ?? {}).includes(url));
-  if (used) return NextResponse.json({ error: 'This image is currently used by storefront content. Remove its references before deleting it.' }, { status: 409 });
+  const [campaign] = await db.select({ id: waCampaigns.id }).from(waCampaigns).where(eq(waCampaigns.image, url)).limit(1);
+  if (used || campaign) return NextResponse.json({ error: 'This image is currently used by storefront content. Remove its references before deleting it.' }, { status: 409 });
   const deleted = await db.delete(media).where(eq(media.id,id)).returning({ id: media.id });
   if (!deleted.length) return NextResponse.json({ error: 'Media not found.' }, { status: 404 });
   return NextResponse.json({ ok: true });

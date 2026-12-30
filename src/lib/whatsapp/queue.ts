@@ -1,13 +1,14 @@
 import { and, asc, eq, gte, inArray, lt, lte, ne, sql } from 'drizzle-orm';
 import { db } from '@/db';
-import { orders, shippingZones, waContacts, waMessages } from '@/db/schema';
+import { orders, shippingZones, waCampaigns, waContacts, waMessages } from '@/db/schema';
 import { numberFormat } from '@/lib/number-format';
 import { startOfBaghdadToday } from '@/lib/report-period';
-import { trackToken } from '@/lib/order-track';
+import { clickCode, trackToken } from '@/lib/order-track';
+import { stillAgrees } from './audience';
 import { sendMessage } from './client';
 import { getHealth, loadConfig, setHealth, type WaConfig } from './config';
 import { touchContact, type Contact } from './contacts';
-import { daysText, EVENT_DEFS, EVENT_STATUSES, isEvent, localPhone, MAX_ATTEMPTS, movesForward, renderBody, retryDelay, sessionMessage, templateMessage, windowOpen, type Outgoing, type WaEvent } from './rules';
+import { askAdsMessage, campaignMessage, daysText, EVENT_DEFS, EVENT_STATUSES, isEvent, localPhone, MAX_ATTEMPTS, movesForward, planSends, renderBody, retryDelay, sessionMessage, templateMessage, windowOpen, type Outgoing, type WaEvent } from './rules';
 import { approvedTemplate, storeBase } from './templates';
 
 export type Message = typeof waMessages.$inferSelect;
@@ -31,11 +32,26 @@ export function orderValues(order: Order, zone?: { nameAr: string; minDays: numb
     المحافظة: zone?.nameAr || order.governorate, مدة_التوصيل: zone ? daysText(zone.minDays, zone.maxDays) : 'أيام قليلة',
   };
 }
-type Built = { skip: string } | { payload: Record<string, unknown>; body: string; template: string | null; category: string; type: string };
+type Built = { skip: string } | { later: Date } | { payload: Record<string, unknown>; body: string; template: string | null; category: string; type: string };
 /** Turns a queued row into what is really sent, using the order as it is now. */
 async function build(row: Message, contact: Contact, config: WaConfig): Promise<Built> {
+  if (row.kind === 'campaign') {
+    const [c] = row.campaignId ? await db.select().from(waCampaigns).where(eq(waCampaigns.id, row.campaignId)) : [];
+    if (!c?.template) return { skip: 'الحملة انحذفت' };
+    if (row.data.test) { if (!contact.phone || !config.testPhones.includes(contact.phone)) return { skip: 'الرقم مو من أرقام التجربة' }; }
+    else {
+      if (contact.optedOut || !(await stillAgrees(contact.id))) return { skip: 'الزبون أوقف العروض قبل الإرسال' };
+      const [slot] = planSends({ sendAt: new Date(), count: 1, perDay: 1 });
+      if (slot.getTime() > Date.now() + 60e3) return { later: slot }; // night fell before its turn
+      // Also holds after a pause or an outage, when several days' messages are due together.
+      const today = startOfBaghdadToday(), [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(waMessages).where(and(eq(waMessages.campaignId, c.id), gte(waMessages.sentAt, today), sql`${waMessages.data}->>'test' is null`));
+      if (n >= c.dailyLimit) return { later: planSends({ sendAt: new Date(today.getTime() + 24 * 3600e3), count: 1, perDay: 1 })[0] };
+    }
+    return { payload: campaignMessage(c.template, { body: c.body, values: row.data, link: clickCode(row.id), campaignId: c.id, imageId: row.data.imageId }), body: renderBody(c.body, row.data), template: c.template, category: 'marketing', type: 'template' };
+  }
   if (row.kind !== 'event') {
     if (!windowOpen(contact.lastInboundAt)) return { skip: 'مرت 24 ساعة على آخر رسالة من الزبون' };
+    if (row.data.ask === 'ads') return { payload: askAdsMessage(), body: row.body, template: null, category: 'service', type: 'text' };
     if (row.type === 'image' && row.media) return { payload: { type: 'image', image: { id: row.media.id, ...(row.body ? { caption: row.body } : {}) } }, body: row.body, template: null, category: 'service', type: 'image' };
     return { payload: { type: 'text', text: { body: row.body, preview_url: true } }, body: row.body, template: null, category: 'service', type: 'text' };
   }
@@ -66,9 +82,10 @@ const settle = (id: number, set: Partial<Message>) => db.update(waMessages).set(
 async function deliver(row: Message, config: WaConfig): Promise<'ok' | 'hold'> {
   const [contact] = await db.select().from(waContacts).where(eq(waContacts.id, row.contactId));
   if (!contact) return 'ok';
-  if (config.mode === 'test' && !(contact.phone && config.testPhones.includes(contact.phone))) { await settle(row.id, { status: 'skipped', error: 'وضع التجربة: الرقم مو من أرقام التجربة' }); return 'ok'; }
+  if (config.mode === 'test' && !row.data.test && !(contact.phone && config.testPhones.includes(contact.phone))) { await settle(row.id, { status: 'skipped', error: 'وضع التجربة: الرقم مو من أرقام التجربة' }); return 'ok'; }
   const built = await build(row, contact, config);
-  if ('skip' in built) { await settle(row.id, { status: row.kind === 'event' ? 'skipped' : 'failed', error: built.skip }); return 'ok'; }
+  if ('later' in built) { await settle(row.id, { status: 'queued', attempts: Math.max(0, row.attempts - 1), sendAfter: built.later }); return 'ok'; }
+  if ('skip' in built) { await settle(row.id, { status: row.kind === 'event' || row.kind === 'campaign' ? 'skipped' : 'failed', error: built.skip }); return 'ok'; }
   await db.update(waMessages).set({ body: built.body, template: built.template, category: built.category, type: built.type }).where(eq(waMessages.id, row.id));
   const r = await sendMessage(config, contact, row.id, built.payload, row.replyTo);
   if (r.ok) {
@@ -83,14 +100,17 @@ async function deliver(row: Message, config: WaConfig): Promise<'ok' | 'hold'> {
     const now = Date.now();
     await setHealth({ code: r.code ?? 0, message: r.error, at: new Date(now).toISOString(), until: new Date(now + HOLD_MS).toISOString() });
     // Order updates wait for the fix; a staff reply fails now, so the person writing sees it.
-    await settle(row.id, row.kind === 'event' ? { status: 'queued', attempts: Math.max(0, row.attempts - 1), sendAfter: new Date(now + HOLD_MS), errorCode: r.code, error: r.error } : { status: 'failed', errorCode: r.code, error: r.error });
+    await settle(row.id, row.kind === 'event' || (row.kind === 'campaign' && !row.data.test) ? { status: 'queued', attempts: Math.max(0, row.attempts - 1), sendAfter: new Date(now + HOLD_MS), errorCode: r.code, error: r.error } : { status: 'failed', errorCode: r.code, error: r.error });
     return 'hold';
   }
+  if (r.code === 131050) await db.update(waContacts).set({ marketing: 'no', marketingAt: new Date(), marketingSource: 'whatsapp' }).where(eq(waContacts.id, contact.id));
   if (r.kind === 'retry' && row.attempts < MAX_ATTEMPTS) await settle(row.id, { status: 'queued', sendAfter: new Date(Date.now() + retryDelay(row.attempts)), errorCode: r.code, error: r.error });
   else await settle(row.id, { status: 'failed', errorCode: r.code, error: r.code === 100 && r.detail ? `${r.error}: ${r.detail}` : r.error });
   return 'ok';
 }
 
+/** Messages of a paused campaign wait; order updates always go before offers. */
+const running = sql`(${waMessages.campaignId} is null or exists (select 1 from ${waCampaigns} where ${waCampaigns.id} = ${waMessages.campaignId} and ${waCampaigns.status} = 'sending'))`;
 /** Sends what is due. Several calls at once are safe: each row is taken by one of them only. */
 export async function processQueue({ ids, limit = 25, budgetMs = 45_000 }: { ids?: number[]; limit?: number; budgetMs?: number } = {}) {
   const started = Date.now(), done = { sent: 0, held: false };
@@ -109,7 +129,7 @@ export async function processQueue({ ids, limit = 25, budgetMs = 45_000 }: { ids
     limit = Math.min(limit, config.dailyCap - today);
   }
   while (Date.now() - started < budgetMs) {
-    const due = db.select({ id: waMessages.id }).from(waMessages).where(and(eq(waMessages.status, 'queued'), ids ? inArray(waMessages.id, ids) : lte(waMessages.sendAfter, new Date()))).orderBy(asc(waMessages.sendAfter), asc(waMessages.id)).limit(Math.min(5, limit - done.sent)).for('update', { skipLocked: true });
+    const due = db.select({ id: waMessages.id }).from(waMessages).where(and(eq(waMessages.status, 'queued'), ids ? inArray(waMessages.id, ids) : and(lte(waMessages.sendAfter, new Date()), running))).orderBy(sql`(${waMessages.kind} = 'campaign')`, asc(waMessages.sendAfter), asc(waMessages.id)).limit(Math.min(5, limit - done.sent)).for('update', { skipLocked: true });
     const rows = await db.update(waMessages).set({ status: 'sending', claimedAt: new Date(), attempts: sql`${waMessages.attempts} + 1` }).where(inArray(waMessages.id, due)).returning();
     if (!rows.length) break;
     // One customer's messages keep their order; different customers go in parallel.
@@ -125,8 +145,8 @@ export async function processQueue({ ids, limit = 25, budgetMs = 45_000 }: { ids
 }
 /** How many messages are due now: lets the open admin panel push the queue if the every-minute job is not set up. */
 export async function dueCount() {
-  const [r] = await db.select({ n: sql<number>`count(*)::int` }).from(waMessages).where(and(eq(waMessages.status, 'queued'), lte(waMessages.sendAfter, new Date())));
-  return r?.n ?? 0;
+  const [[r], [c]] = await Promise.all([db.select({ n: sql<number>`count(*)::int` }).from(waMessages).where(and(eq(waMessages.status, 'queued'), lte(waMessages.sendAfter, new Date()), running)), db.select({ n: sql<number>`count(*)::int` }).from(waCampaigns).where(and(eq(waCampaigns.status, 'scheduled'), lte(waCampaigns.sendAt, new Date())))]);
+  return (r?.n ?? 0) + (c?.n ?? 0);
 }
 /** Records what Meta says happened to a message. */
 export async function applyStatus(u: { wamid: string; ours: number | null; status: 'sent' | 'delivered' | 'read' | 'failed'; at: Date; billable: boolean | null; category: string; code: number | null; error: string }, describe: (code: number | null, fallback: string) => string, kindOf: (code: number | null) => string) {
@@ -135,7 +155,8 @@ export async function applyStatus(u: { wamid: string; ours: number | null; statu
   const billing = { ...(u.billable !== null ? { billable: u.billable } : {}), ...(u.category ? { category: u.category } : {}), wamid: u.wamid };
   if (!movesForward(row.status, u.status) && row.status !== 'queued') { if (u.billable !== null) await db.update(waMessages).set(billing).where(eq(waMessages.id, row.id)); return; }
   if (u.status === 'failed') {
-    if (kindOf(u.code) === 'retry' && row.attempts < MAX_ATTEMPTS && row.kind === 'event') await db.update(waMessages).set({ status: 'queued', wamid: null, sendAfter: new Date(Date.now() + retryDelay(row.attempts)), errorCode: u.code, error: describe(u.code, u.error) }).where(eq(waMessages.id, row.id));
+    if (u.code === 131050) await db.update(waContacts).set({ marketing: 'no', marketingAt: new Date(), marketingSource: 'whatsapp' }).where(eq(waContacts.id, row.contactId));
+    if (kindOf(u.code) === 'retry' && row.attempts < MAX_ATTEMPTS && (row.kind === 'event' || row.kind === 'campaign')) await db.update(waMessages).set({ status: 'queued', wamid: null, sendAfter: new Date(Date.now() + retryDelay(row.attempts)), errorCode: u.code, error: describe(u.code, u.error) }).where(eq(waMessages.id, row.id));
     else await db.update(waMessages).set({ ...billing, status: 'failed', errorCode: u.code, error: describe(u.code, u.error) }).where(and(eq(waMessages.id, row.id), ne(waMessages.status, 'read')));
     return;
   }

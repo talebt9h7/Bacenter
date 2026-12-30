@@ -12,3 +12,11 @@ export function verifyTrackToken(reference: string, token: string) {
   return want.length === got.length && timingSafeEqual(want, got);
 }
 export const trackPath = (reference: string) => `/my-orders?ref=${encodeURIComponent(reference)}&t=${trackToken(reference)}`;
+
+/** The link under a campaign message: says which message was pressed, and cannot be made up. */
+const clickSign = (id: number) => createHmac('sha256', secret()).update(`wa-click:${id}`).digest('base64url').slice(0, 12);
+export const clickCode = (messageId: number) => `c-${messageId}-${clickSign(messageId)}`;
+export function readClickCode(code: string) {
+  const m = /^c-(\d{1,9})-([\w-]{12})$/.exec(code);
+  return m && timingSafeEqual(Buffer.from(clickSign(Number(m[1]))), Buffer.from(m[2])) ? Number(m[1]) : null;
+}

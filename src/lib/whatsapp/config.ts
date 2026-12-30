@@ -15,12 +15,12 @@ export type WaConfig = {
   /** What Meta repeats when the webhook is added, and what the every-minute job sends. Generated here. */
   verifyToken: string; workerSecret: string;
   testPhones: string[]; events: Record<WaEvent, boolean>; includeManual: boolean; delaySeconds: number; quiet: Quiet; dailyCap: number;
-  autoConfirm: boolean; ackButtons: boolean; notifyInbound: boolean; rates: { utility: number; marketing: number };
+  autoConfirm: boolean; ackButtons: boolean; notifyInbound: boolean; /** Collect permission for offers (chat question and checkout box). */ askMarketing: boolean; rates: { utility: number; marketing: number };
 };
 export const defaultConfig: WaConfig = {
   mode: 'off', phoneNumberId: '', wabaId: '', displayPhone: '', verifiedName: '', connectedAt: '', tokenSealed: '', appSecretSealed: '', verifyToken: '', workerSecret: '',
   testPhones: [], events: Object.fromEntries(EVENTS.map(e => [e, EVENT_DEFS[e].defaultOn])) as Record<WaEvent, boolean>, includeManual: true, delaySeconds: 60, quiet: { enabled: true, from: 23, to: 9 }, dailyCap: 300,
-  autoConfirm: false, ackButtons: true, notifyInbound: true, rates: { utility: 0.0079, marketing: 0.0341 },
+  autoConfirm: false, ackButtons: true, notifyInbound: true, askMarketing: true, rates: { utility: 0.0079, marketing: 0.0341 },
 };
 const KEY = 'whatsappApi', HEALTH_KEY = 'whatsappHealth';
 const cryptoSecret = () => process.env.WHATSAPP_KEY || process.env.ADMIN_SESSION_SECRET || process.env.ADMIN_PASSWORD || '';

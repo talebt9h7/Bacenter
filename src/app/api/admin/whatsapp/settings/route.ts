@@ -52,7 +52,7 @@ export async function PUT(request: NextRequest) {
     mode: b.mode === 'off' || b.mode === 'test' || b.mode === 'live' ? b.mode : c.mode,
     testPhones: Array.isArray(b.testPhones) ? [...new Set(b.testPhones.map(p => toWaId(String(p))).filter(Boolean))].slice(0, 10) : c.testPhones,
     events: Object.fromEntries(EVENTS.map(e => [e, typeof b.events?.[e] === 'boolean' ? b.events[e] : c.events[e]])) as WaConfig['events'],
-    includeManual: b.includeManual ?? c.includeManual, autoConfirm: b.autoConfirm ?? c.autoConfirm, ackButtons: b.ackButtons ?? c.ackButtons, notifyInbound: b.notifyInbound ?? c.notifyInbound,
+    includeManual: b.includeManual ?? c.includeManual, autoConfirm: b.autoConfirm ?? c.autoConfirm, ackButtons: b.ackButtons ?? c.ackButtons, notifyInbound: b.notifyInbound ?? c.notifyInbound, askMarketing: b.askMarketing ?? c.askMarketing,
     delaySeconds: int(b.delaySeconds, 0, 1800, c.delaySeconds), dailyCap: int(b.dailyCap, 10, 5000, c.dailyCap),
     quiet: b.quiet ? { enabled: !!b.quiet.enabled, from: int(b.quiet.from, 0, 23, c.quiet.from), to: int(b.quiet.to, 0, 23, c.quiet.to) } : c.quiet,
     rates: b.rates ? { utility: rate(b.rates.utility, c.rates.utility), marketing: rate(b.rates.marketing, c.rates.marketing) } : c.rates };

@@ -1,5 +1,6 @@
 import { after, NextRequest, NextResponse } from 'next/server';
 import { notifyItemsAdded, notifyNewOrder } from '@/lib/notify';
+import { setMarketingByPhone } from '@/lib/whatsapp/consent';
 import { announceOrder } from '@/lib/whatsapp/events';
 import { requestUser, sendCapi } from '@/lib/meta-capi';
 import { getBundleById, splitBundlePrice, withSelection } from '@/lib/bundles';
@@ -179,6 +180,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ...appendedResponse, payment: null, paymentError: false }, { status: 201 });
     }
     after(() => notifyNewOrder(result.orderId, origin));
+    // The box is never ticked for the shopper; ticking it is their permission for offers.
+    if (body.marketing === true || body.marketing === 'on') after(() => setMarketingByPhone(phone, true, 'checkout').catch(error => console.error('Saving consent failed', error)));
     // Server-side Purchase for Meta (same event_id as the browser pixel, so it is counted once).
     const capiUser = { ...requestUser(request.headers, request.cookies), phone, email, name, city, governorate: result.order.governorate, externalId: phone };
     const o = result.order;

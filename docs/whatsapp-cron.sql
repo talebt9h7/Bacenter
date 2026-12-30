@@ -9,6 +9,7 @@ select cron.schedule('whatsapp-queue', '* * * * *', $$
     headers := jsonb_build_object('Content-Type', 'application/json', 'Authorization', 'Bearer ' || (select value->>'workerSecret' from public.settings where key = 'whatsappApi')),
     body := '{}'::jsonb,
     timeout_milliseconds := 55000)
-  where exists (select 1 from public.wa_messages where (status = 'queued' and send_after <= (now() at time zone 'utc')) or (status = 'sending' and claimed_at < (now() at time zone 'utc') - interval '10 minutes'))
+  where exists (select 1 from public.wa_messages m where (status = 'queued' and send_after <= (now() at time zone 'utc') and (campaign_id is null or exists (select 1 from public.wa_campaigns c where c.id = m.campaign_id and c.status = 'sending'))) or (status = 'sending' and claimed_at < (now() at time zone 'utc') - interval '10 minutes'))
+     or exists (select 1 from public.wa_campaigns where status = 'scheduled' and send_at <= (now() at time zone 'utc'))
 $$);
 -- To stop it: select cron.unschedule('whatsapp-queue');

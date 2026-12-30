@@ -1,5 +1,5 @@
--- WhatsApp Cloud API: contacts, messages (also the sending queue) and the texts approved by Meta.
--- Adds three new tables only; no existing table is touched. Safe to run more than once.
+-- WhatsApp Cloud API: contacts, messages (also the sending queue), the texts approved by Meta, and campaigns.
+-- Adds four new tables only; no existing table is touched. Safe to run more than once.
 CREATE TABLE IF NOT EXISTS "wa_contacts" (
   "id" serial PRIMARY KEY,
   "phone" text CONSTRAINT "wa_contacts_phone_unique" UNIQUE,
@@ -7,6 +7,10 @@ CREATE TABLE IF NOT EXISTS "wa_contacts" (
   "name" text NOT NULL DEFAULT '',
   "username" text NOT NULL DEFAULT '',
   "opted_out" boolean NOT NULL DEFAULT false,
+  "marketing" text NOT NULL DEFAULT '',
+  "marketing_at" timestamp,
+  "marketing_source" text NOT NULL DEFAULT '',
+  "ads_asked_at" timestamp,
   "unread" integer NOT NULL DEFAULT 0,
   "last_inbound_at" timestamp,
   "last_message_at" timestamp,
@@ -15,6 +19,29 @@ CREATE TABLE IF NOT EXISTS "wa_contacts" (
   "created_at" timestamp NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS "wa_contacts_inbox_idx" ON "wa_contacts" ("last_message_at");
+
+CREATE TABLE IF NOT EXISTS "wa_campaigns" (
+  "id" serial PRIMARY KEY,
+  "name" text NOT NULL,
+  "status" text NOT NULL DEFAULT 'draft',
+  "audience" jsonb NOT NULL DEFAULT '{}'::jsonb,
+  "body" text NOT NULL DEFAULT '',
+  "image" text NOT NULL DEFAULT '',
+  "button_text" text NOT NULL DEFAULT '',
+  "target" text NOT NULL DEFAULT '/',
+  "coupon_code" text NOT NULL DEFAULT '',
+  "template" text CONSTRAINT "wa_campaigns_template_unique" UNIQUE,
+  "reason" text NOT NULL DEFAULT '',
+  "daily_limit" integer NOT NULL DEFAULT 200,
+  "send_at" timestamp,
+  "started_at" timestamp,
+  "resumed_at" timestamp,
+  "finished_at" timestamp,
+  "created_by" text NOT NULL DEFAULT '',
+  "created_at" timestamp NOT NULL DEFAULT now(),
+  "updated_at" timestamp NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS "wa_campaigns_status_idx" ON "wa_campaigns" ("status");
 
 CREATE TABLE IF NOT EXISTS "wa_messages" (
   "id" serial PRIMARY KEY,
@@ -38,6 +65,9 @@ CREATE TABLE IF NOT EXISTS "wa_messages" (
   "dedupe_key" text CONSTRAINT "wa_messages_dedupe_key_unique" UNIQUE,
   "wamid" text CONSTRAINT "wa_messages_wamid_unique" UNIQUE,
   "reply_to" text,
+  "campaign_id" integer REFERENCES "wa_campaigns"("id") ON DELETE SET NULL,
+  "clicked_at" timestamp,
+  "clicks" integer NOT NULL DEFAULT 0,
   "sent_by" text,
   "send_after" timestamp NOT NULL DEFAULT now(),
   "claimed_at" timestamp,
@@ -49,6 +79,7 @@ CREATE TABLE IF NOT EXISTS "wa_messages" (
 CREATE INDEX IF NOT EXISTS "wa_messages_contact_idx" ON "wa_messages" ("contact_id", "id");
 CREATE INDEX IF NOT EXISTS "wa_messages_order_idx" ON "wa_messages" ("order_id");
 CREATE INDEX IF NOT EXISTS "wa_messages_created_idx" ON "wa_messages" ("created_at");
+CREATE INDEX IF NOT EXISTS "wa_messages_campaign_idx" ON "wa_messages" ("campaign_id");
 CREATE INDEX IF NOT EXISTS "wa_messages_queue_idx" ON "wa_messages" ("send_after") WHERE "status" IN ('queued','sending');
 
 CREATE TABLE IF NOT EXISTS "wa_templates" (
@@ -69,3 +100,4 @@ CREATE UNIQUE INDEX IF NOT EXISTS "wa_templates_event_version" ON "wa_templates"
 ALTER TABLE "wa_contacts" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "wa_messages" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "wa_templates" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "wa_campaigns" ENABLE ROW LEVEL SECURITY;

@@ -69,8 +69,9 @@ export const tokensOf = (body: string) => [...body.matchAll(TOKEN)].map(m => m[1
 export const cleanValue = (v: string, max = 300) => { const s = String(v ?? '').replace(/\s+/g, ' ').trim(); return (s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s) || '—'; };
 export const renderBody = (body: string, values: Record<string, string>) => body.replace(TOKEN, (_m, k) => cleanValue(values[k] ?? ''));
 /** Problems Meta would reject, told before sending the text for review. */
-export function bodyProblem(event: WaEvent, body: string) {
-  const text = body.trim(), tokens = tokensOf(text), allowed = EVENT_DEFS[event].vars;
+export const bodyProblem = (event: WaEvent, body: string) => textProblem(body, EVENT_DEFS[event].vars);
+export function textProblem(body: string, allowed: string[]) {
+  const text = body.trim(), tokens = tokensOf(text);
   if (text.length < 20) return 'النص قصير.';
   if (text.length > 900) return 'النص أطول من 900 حرف.';
   const unknown = tokens.find(t => !allowed.includes(t));
@@ -82,11 +83,10 @@ export function bodyProblem(event: WaEvent, body: string) {
   if (/[{}]/.test(text.replace(TOKEN, ''))) return 'أكو قوس { } ناقص أو زايد.';
   return null;
 }
+const bodyComponent = (body: string, samples: Record<string, string>) => { const order = tokensOf(body); let i = 0; return { type: 'BODY', text: body.trim().replace(TOKEN, () => `{{${++i}}}`), ...(order.length ? { example: { body_text: [order.map(t => samples[t] ?? '—')] } } : {}) }; };
 /** Our text → the components Meta stores: {الاسم} becomes {{1}}, and so on. */
 export function templateComponents(event: WaEvent, body: string, base: string) {
-  const def = EVENT_DEFS[event], order = tokensOf(body);
-  let i = 0;
-  const components: Record<string, unknown>[] = [{ type: 'BODY', text: body.trim().replace(TOKEN, () => `{{${++i}}}`), ...(order.length ? { example: { body_text: [order.map(t => VARIABLES[t] ?? '—')] } } : {}) }, { type: 'FOOTER', text: FOOTER }];
+  const def = EVENT_DEFS[event], components: Record<string, unknown>[] = [bodyComponent(body, VARIABLES), { type: 'FOOTER', text: FOOTER }];
   if (def.buttons.length) components.push({ type: 'BUTTONS', buttons: def.buttons.map(b => b.type === 'reply' ? { type: 'QUICK_REPLY', text: b.text } : { type: 'URL', text: b.text, url: `${base}/t/{{1}}`, example: [`${base}/t/UR-4F2A9C`] }) });
   return components;
 }
@@ -107,6 +107,63 @@ export function sessionMessage(m: Outgoing, base: string) {
   if (replies.length) return { type: 'interactive', interactive: { type: 'button', body: { text }, action: { buttons: replies.map(b => ({ type: 'reply', reply: { id: `ur:${(b as { id: string }).id}:${m.orderId ?? 0}`, title: b.text } })) } } };
   if (url && m.link) return { type: 'interactive', interactive: { type: 'cta_url', body: { text }, action: { name: 'cta_url', parameters: { display_text: url.text, url: `${base}/t/${m.link}` } } } };
   return { type: 'text', text: { body: text, preview_url: false } };
+}
+
+// ---------- campaigns ----------
+export const CAMPAIGN_VARS = ['الاسم', 'الكود'];
+export const CAMPAIGN_FOOTER = 'أور للجلود · لإيقاف العروض اكتب: ايقاف العروض';
+export const STOP_ADS = 'إيقاف العروض';
+/** One offer a week at most: what people are promised when they agree, so nothing may shorten it. */
+export const CAMPAIGN_GAP_DAYS = 7;
+/** An order counts for a campaign when it comes within a week of the message. */
+export const ATTRIBUTION_DAYS = 7;
+export type CampaignText = { body: string; buttonText: string; couponCode: string; hasImage: boolean };
+export function campaignProblem(c: CampaignText) {
+  const problem = textProblem(c.body, CAMPAIGN_VARS), tokens = tokensOf(c.body);
+  if (problem) return problem;
+  if (/[\[\]]/.test(c.body)) return 'كمّل الكلام اللي بين [ ] وشيل الأقواس.';
+  if (tokens.includes('الكود') && !c.couponCode) return 'النص بيه {الكود}، فاختار كود الخصم أو شيل الكلمة.';
+  if (c.couponCode && !tokens.includes('الكود')) return 'اخترت كود خصم وما انكتب بالنص. ضيف {الكود} بالمكان المناسب.';
+  if (!c.buttonText.trim() || [...c.buttonText.trim()].length > 20) return 'اكتب نص الزر، لحد 20 حرف.';
+  return null;
+}
+export function campaignComponents(c: CampaignText, base: string, imageHandle?: string) {
+  return [
+    ...(imageHandle ? [{ type: 'HEADER', format: 'IMAGE', example: { header_handle: [imageHandle] } }] : []),
+    bodyComponent(c.body, { الاسم: 'أحمد', الكود: c.couponCode || 'UR10' }), { type: 'FOOTER', text: CAMPAIGN_FOOTER },
+    { type: 'BUTTONS', buttons: [{ type: 'URL', text: c.buttonText.trim(), url: `${base}/t/{{1}}`, example: [`${base}/t/c-1-abc`] }, { type: 'QUICK_REPLY', text: STOP_ADS }] },
+  ];
+}
+export function campaignMessage(template: string, c: { body: string; values: Record<string, string>; link: string; campaignId: number; imageId?: string }) {
+  const tokens = tokensOf(c.body);
+  return { type: 'template', template: { name: template, language: { code: 'ar' }, components: [
+    ...(c.imageId ? [{ type: 'header', parameters: [{ type: 'image', image: { id: c.imageId } }] }] : []),
+    ...(tokens.length ? [{ type: 'body', parameters: tokens.map(t => ({ type: 'text', text: cleanValue(c.values[t] ?? '') })) }] : []),
+    { type: 'button', sub_type: 'url', index: '0', parameters: [{ type: 'text', text: c.link }] },
+    { type: 'button', sub_type: 'quick_reply', index: '1', parameters: [{ type: 'payload', payload: `ur:adsoff:${c.campaignId}` }] },
+  ] } };
+}
+/** Asked once, inside a chat the customer opened by pressing a button. */
+export const ASK_ADS = 'تريد نبلغك هنا بالقطع الجديدة والعروض؟ رسالة وحدة بالأسبوع كحد أقصى، وتوقفها بأي وقت.';
+export const askAdsMessage = () => ({ type: 'interactive', interactive: { type: 'button', body: { text: ASK_ADS }, action: { buttons: [{ type: 'reply', reply: { id: 'ur:adsyes:0', title: 'إي، بلغوني' } }, { type: 'reply', reply: { id: 'ur:adsno:0', title: 'لا، شكراً' } }] } } });
+/** The words behind the QR card and the shareable link. */
+export const JOIN_TEXT = 'أريد عروض أور';
+export type SendPlan = { sendAt: Date; count: number; perDay: number };
+/** Offers go out between 10 in the morning and 9 at night, Baghdad, `perDay` people a day. Returns each person's time. */
+export function planSends({ sendAt, count, perDay }: SendPlan): Date[] {
+  const open = 10, close = 21, out: Date[] = [];
+  let local = new Date(sendAt.getTime() + BAGHDAD);
+  const toMorning = (d: Date, addDay: boolean) => { const n = new Date(d); if (addDay) n.setUTCDate(n.getUTCDate() + 1); n.setUTCHours(open, 0, 0, 0); return n; };
+  if (local.getUTCHours() < open) local = toMorning(local, false); else if (local.getUTCHours() >= close) local = toMorning(local, true);
+  for (let i = 0; i < count; i++) { if (i && i % perDay === 0) local = toMorning(local, true); out.push(new Date(local.getTime() - BAGHDAD)); }
+  return out;
+}
+/** Stops a campaign by itself when people clearly do not want it or Meta is not delivering it. */
+export function campaignAlarm(n: { sent: number; stops: number; failed: number }) {
+  const tried = n.sent + n.failed;
+  if (n.sent >= 20 && n.stops / n.sent >= 0.05) return `${n.stops} من أول ${n.sent} شخص أوقفوا العروض. راجع النص أو الجمهور قبل ما تكمل.`;
+  if (tried >= 20 && n.failed / tried >= 0.3) return `${n.failed} من ${tried} رسالة ما وصلت. شوف السبب بسجل الرسائل قبل ما تكمل.`;
+  return null;
 }
 
 // ---------- time ----------
@@ -156,8 +213,10 @@ export const errorText = (code: number | null | undefined, fallback = '') => (co
 
 // ---------- opt-out ----------
 const plainWord = (t: string) => t.trim().toLowerCase().replace(/[إأآ]/g, 'ا').replace(/[ًٌٍَُِّْـ.!،]/g, '').replace(/\s+/g, ' ').trim();
-export function optWord(text: string): 'out' | 'in' | null {
+export function optWord(text: string): 'out' | 'in' | 'ads-out' | 'ads-in' | null {
   const t = plainWord(text);
+  if (['ايقاف العروض', 'اوقف العروض', 'وقف العروض', 'بلا عروض'].includes(t)) return 'ads-out';
+  if (['اريد عروض اور', 'اريد العروض', 'تفعيل العروض', 'عروض اور'].includes(t)) return 'ads-in';
   if (['ايقاف', 'اوقف', 'وقف', 'ايقاف الرسائل', 'اوقف الرسائل', 'stop', 'unsubscribe'].includes(t)) return 'out';
   if (['تفعيل', 'تفعيل الرسائل', 'start'].includes(t)) return 'in';
   return null;
@@ -198,7 +257,8 @@ export type Media = { id: string; mime: string; name?: string; voice?: boolean }
 export type Inbound = { wamid: string; from: string; bsuid: string; name: string; username: string; at: Date; type: string; body: string; media: Media | null; payload: string; replyTo: string; echo: boolean };
 export type StatusUpdate = { wamid: string; ours: number | null; status: 'sent' | 'delivered' | 'read' | 'failed'; at: Date; bsuid: string; billable: boolean | null; category: string; code: number | null; error: string };
 export type TemplateUpdate = { name: string; status?: string; category?: string; reason?: string };
-export type WebhookEvents = { messages: Inbound[]; statuses: StatusUpdate[]; templates: TemplateUpdate[] };
+export type Preference = { from: string; bsuid: string; stop: boolean };
+export type WebhookEvents = { messages: Inbound[]; statuses: StatusUpdate[]; templates: TemplateUpdate[]; preferences: Preference[] };
 const MEDIA_TYPES = ['image', 'video', 'audio', 'document', 'sticker'];
 const TYPE_AR: Record<string, string> = { image: 'صورة', video: 'فيديو', audio: 'رسالة صوتية', document: 'ملف', sticker: 'ملصق', location: 'موقع على الخريطة', contacts: 'جهة اتصال' };
 export const typeLabel = (type: string) => TYPE_AR[type] ?? 'رسالة';
@@ -223,13 +283,15 @@ function readMessage(m: J, contact: J, echo: boolean): Inbound | null {
 }
 /** Meta's webhook JSON → the few things the shop cares about. Anything for another number is ignored. */
 export function readWebhook(json: unknown, phoneNumberId: string): WebhookEvents {
-  const out: WebhookEvents = { messages: [], statuses: [], templates: [] };
+  const out: WebhookEvents = { messages: [], statuses: [], templates: [], preferences: [] };
   for (const entry of arr(obj(json).entry)) for (const change of arr(entry.changes)) {
     const field = str(change.field), v = obj(change.value);
     if (field === 'message_template_status_update') { const reason = str(v.reason); out.templates.push({ name: str(v.message_template_name), status: str(v.event).toUpperCase(), reason: reason === 'NONE' ? '' : reason }); continue; }
     if (field === 'template_category_update') { out.templates.push({ name: str(v.message_template_name), category: str(v.new_category).toUpperCase() }); continue; }
-    if (field !== 'messages' && field !== 'smb_message_echoes') continue;
+    if (field !== 'messages' && field !== 'smb_message_echoes' && field !== 'user_preferences') continue;
     if (str(obj(v.metadata).phone_number_id) !== phoneNumberId) continue;
+    // WhatsApp's own "stop marketing messages" switch.
+    if (field === 'user_preferences') { for (const p of arr(v.user_preferences)) if (str(p.category) === 'marketing_messages' && ['stop', 'resume'].includes(str(p.value)) && (toWaId(str(p.wa_id)) || str(p.user_id))) out.preferences.push({ from: toWaId(str(p.wa_id)), bsuid: str(p.user_id), stop: str(p.value) === 'stop' }); continue; }
     const contacts = arr(v.contacts);
     const contactFor = (m: J) => contacts.find(c => (str(c.wa_id) && str(c.wa_id) === str(m.from)) || (str(c.user_id) && str(c.user_id) === str(m.from_user_id))) ?? (contacts.length === 1 ? contacts[0] : {});
     for (const m of arr(v.messages)) { const r = readMessage(m, contactFor(m), false); if (r && (r.from || r.bsuid)) out.messages.push(r); }
@@ -245,3 +307,5 @@ export function readWebhook(json: unknown, phoneNumberId: string): WebhookEvents
 }
 /** "ur:confirm:128" → the button a customer pressed on order 128. */
 export function readPayload(payload: string) { const m = /^ur:(confirm|change):(\d{1,9})$/.exec(payload); return m ? { action: m[1] as 'confirm' | 'change', orderId: Number(m[2]) } : null; }
+/** The answer to "do you want offers?", or the stop button under a campaign. */
+export function readAdsPayload(payload: string) { const m = /^ur:(adsyes|adsno|adsoff):(\d{1,9})$/.exec(payload); return m ? { yes: m[1] === 'adsyes', campaignId: Number(m[2]) || null } : null; }

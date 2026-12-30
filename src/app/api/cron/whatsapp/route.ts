@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { loadConfig } from '@/lib/whatsapp/config';
-import { processQueue } from '@/lib/whatsapp/queue';
+import { tick } from '@/lib/whatsapp/campaigns';
 import { safeEqual } from '@/lib/whatsapp/rules';
 
 export const dynamic = 'force-dynamic';
@@ -10,5 +10,5 @@ export const maxDuration = 60;
 export async function POST(request: NextRequest) {
   const { workerSecret } = await loadConfig();
   if (!workerSecret || !safeEqual(request.headers.get('authorization') ?? '', `Bearer ${workerSecret}`)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  return NextResponse.json({ ok: true, ...(await processQueue({ limit: 60, budgetMs: 40_000 })) });
+  return NextResponse.json({ ok: true, ...(await tick({ limit: 60, budgetMs: 40_000 })) });
 }

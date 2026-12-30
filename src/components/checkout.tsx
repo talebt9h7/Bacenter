@@ -12,7 +12,7 @@ import { iraqPhonePattern, normalizeIraqPhone } from '@/lib/iraq';
 import { APPEND_KEY, MY_PHONE_KEY } from '@/lib/my-orders-keys';
 
 type Zone = { code: string; nameEn: string; nameAr: string; rate: number; minDays: number; maxDays: number };
-type Config = { whatsappUpdates?: boolean; gateway?: { enabled: boolean; provider: 'zaincash' | 'fib' | 'alqaseh' }; zones: Zone[]; settings: { logoUrl?: string; exchangeRate: number; freeShippingThreshold: number; codFee: number; codEnabled: boolean; checkoutNote: string; supportPhone: string; whatsapp?: string | number } };
+type Config = { whatsappOffers?: boolean; whatsappUpdates?: boolean; gateway?: { enabled: boolean; provider: 'zaincash' | 'fib' | 'alqaseh' }; zones: Zone[]; settings: { logoUrl?: string; exchangeRate: number; freeShippingThreshold: number; codFee: number; codEnabled: boolean; checkoutNote: string; supportPhone: string; whatsapp?: string | number } };
 type Coupon = { code: string; discount: number; freeShipping: boolean; description: string };
 type PlacedOrder = { reference: string; total: number; phone: string; governorate: string; eta: string; shipping: number; zone?: Zone; payment?: 'cod' | 'electronic'; link?: string; appended?: boolean; addedValue?: number; paid?: number };
 type OpenOrder = { reference: string; createdAt: string; total: number; governorateAr: string; governorate: string; items: { quantity: number }[] };
@@ -183,7 +183,7 @@ export function Checkout({ initialConfig = null }: { initialConfig?: Config | nu
     try {
       const response = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...data, ...(appending ? { appendTo, payment: 'cod' } : {}), coupon: appending ? '' : coupon?.code ?? '' }) });
       const result = await response.json(); if (!response.ok) throw new Error(result.error);
-      try { const { note: _note, payment: _payment, ...keep } = data; void _note; void _payment; if (!appending) localStorage.setItem(SAVED_KEY, JSON.stringify(keep)); localStorage.setItem(MY_PHONE_KEY, data.phone); localStorage.removeItem(APPEND_KEY); } catch { /* storage unavailable */ }
+      try { const { note: _note, payment: _payment, marketing: _marketing, ...keep } = data; void _note; void _payment; void _marketing; if (!appending) localStorage.setItem(SAVED_KEY, JSON.stringify(keep)); localStorage.setItem(MY_PHONE_KEY, data.phone); localStorage.removeItem(APPEND_KEY); } catch { /* storage unavailable */ }
       // Online gateway: go to the payment page (ZainCash directly, FIB via our QR page).
       if (payment === 'electronic' && result.payment?.url) {
         track.purchase(result.order.reference, result.order.total, (result.order.items ?? []).map((i: { productId: string; name: string; color: string; unitPrice: number; quantity: number }) => ({ id: i.productId, name: i.name, variant: i.color, price: i.unitPrice, quantity: i.quantity })), { shipping: result.order.shipping });
@@ -282,6 +282,7 @@ export function Checkout({ initialConfig = null }: { initialConfig?: Config | nu
           <h2 className="cs-h">{ar ? 'معلومات التواصل' : 'Contact details'}</h2>
           <div className="co-field"><label htmlFor="name">{ar ? 'الاسم الكامل' : 'Full name'}</label><input id="name" name="name" autoComplete="name" maxLength={100} minLength={2} required /></div>
           <div className="co-field"><label htmlFor="phone">{ar ? 'رقم الموبايل' : 'Mobile number'}</label><input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" dir="ltr" placeholder="07XX XXX XXXX" maxLength={20} required aria-invalid={Boolean(phoneError)} aria-describedby="phone-help" onBlur={event => { checkPhone(event.target.value); void lookupOpen(event.target.value); }} onChange={() => phoneError && setPhoneError('')} /><small id="phone-help" className={phoneError ? 'co-error' : ''}>{phoneError || (config?.whatsappUpdates ? (ar ? 'نرسلك تأكيد الطلب وتحديثاته على واتساب هذا الرقم.' : 'We send your order updates to this number on WhatsApp.') : '')}</small></div>
+          {config?.whatsappOffers && <label className="co-offers"><input type="checkbox" name="marketing" /> <span>{ar ? 'أريد عروض أور للجلود على واتساب. رسالة وحدة بالأسبوع كحد أقصى.' : 'Send me UR Leather offers on WhatsApp. One message a week at most.'}</span></label>}
           <div className="co-field"><label htmlFor="altPhone">{ar ? 'رقم ثاني (اختياري)' : 'Second number (optional)'}</label><input id="altPhone" name="altPhone" type="tel" inputMode="tel" dir="ltr" placeholder="07XX XXX XXXX" maxLength={20} /></div>
           {openOrder && <div className="cs-append" role="radiogroup" aria-label={ar ? 'عندك طلب ما انشحن' : 'You have an order that has not shipped'}>
             <p className="cs-append-q"><Package size={18} aria-hidden="true" /> <span>{ar ? <>عندك طلب ما انشحن (<bdi>{openOrder.reference}</bdi>)، تريد نضيف هاي المنتجات عليه بدون توصيل؟</> : <>Your order <bdi>{openOrder.reference}</bdi> has not shipped yet. Add these items to it with no delivery fee?</>}</span></p>

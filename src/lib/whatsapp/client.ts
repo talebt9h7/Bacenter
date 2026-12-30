@@ -7,13 +7,13 @@ type J = Record<string, unknown>;
 export type GraphError = { ok: false; code: number | null; kind: ErrorKind | 'unknown'; error: string; detail: string };
 export type GraphResult<T = J> = { ok: true; data: T } | GraphError;
 
-export async function graph<T = J>(config: WaConfig, path: string, init: { method?: string; json?: unknown; form?: FormData; timeout?: number } = {}): Promise<GraphResult<T>> {
+export async function graph<T = J>(config: WaConfig, path: string, init: { method?: string; json?: unknown; form?: FormData; raw?: Buffer; timeout?: number } = {}): Promise<GraphResult<T>> {
   const { token, appSecret } = secretsOf(config);
   if (!token || !appSecret) return { ok: false, code: 190, kind: 'account', error: 'مفاتيح الربط ناقصة. أدخلها من جديد بالإعدادات', detail: '' };
   const url = `${GRAPH}/${path}${path.includes('?') ? '&' : '?'}appsecret_proof=${appSecretProof(token, appSecret)}`;
   const writes = (init.method ?? 'GET') !== 'GET';
   try {
-    const r = await fetch(url, { method: init.method ?? 'GET', headers: { Authorization: `Bearer ${token}`, ...(init.json !== undefined ? { 'Content-Type': 'application/json' } : {}) }, body: init.form ?? (init.json !== undefined ? JSON.stringify(init.json) : undefined), signal: AbortSignal.timeout(init.timeout ?? 15000), cache: 'no-store' });
+    const r = await fetch(url, { method: init.method ?? 'GET', headers: { Authorization: `${init.raw ? 'OAuth' : 'Bearer'} ${token}`, ...(init.raw ? { file_offset: '0', 'Content-Type': 'application/octet-stream' } : {}), ...(init.json !== undefined ? { 'Content-Type': 'application/json' } : {}) }, body: init.raw ? new Uint8Array(init.raw) : init.form ?? (init.json !== undefined ? JSON.stringify(init.json) : undefined), signal: AbortSignal.timeout(init.timeout ?? 15000), cache: 'no-store' });
     const data = await r.json().catch(() => null) as J | null;
     if (r.ok && data) return { ok: true, data: data as T };
     const e = (data?.error ?? {}) as { code?: number; message?: string; error_user_msg?: string; error_data?: { details?: string } };
@@ -41,6 +41,14 @@ export async function uploadImage(config: WaConfig, file: Buffer) {
   form.append('messaging_product', 'whatsapp'); form.append('type', 'image/jpeg');
   form.append('file', new Blob([new Uint8Array(file)], { type: 'image/jpeg' }), 'photo.jpg');
   return graph<{ id: string }>(config, `${config.phoneNumberId}/media`, { method: 'POST', form, timeout: 30000 });
+}
+/** The sample photo Meta's reviewers see with a campaign text (Resumable Upload API). */
+export async function uploadHeaderSample(config: WaConfig, file: Buffer): Promise<GraphResult<{ h: string }>> {
+  const app = await graph<{ id: string }>(config, 'app?fields=id');
+  if (!app.ok) return app;
+  const session = await graph<{ id: string }>(config, `${app.data.id}/uploads?file_name=photo.jpg&file_length=${file.length}&file_type=image%2Fjpeg`, { method: 'POST' });
+  if (!session.ok) return session;
+  return graph<{ h: string }>(config, session.data.id, { method: 'POST', raw: file, timeout: 30000 });
 }
 const MEDIA_HOSTS = /(^|\.)(fbsbx\.com|fbcdn\.net|facebook\.com|whatsapp\.net)$/;
 /** A photo or voice note a customer sent. The link Meta gives only opens with our key, so the server fetches it. */

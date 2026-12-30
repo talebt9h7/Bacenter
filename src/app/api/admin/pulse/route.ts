@@ -6,7 +6,8 @@ import { getAdminActor } from '@/lib/admin-auth';
 import { getSettings } from '@/lib/settings';
 import { getConfig } from '@/lib/whatsapp/config';
 import { unreadChats } from '@/lib/whatsapp/data';
-import { dueCount, processQueue } from '@/lib/whatsapp/queue';
+import { tick } from '@/lib/whatsapp/campaigns';
+import { dueCount } from '@/lib/whatsapp/queue';
 
 export const dynamic = 'force-dynamic';
 /** Counts for the sidebar badges: what needs the shop's attention right now. */
@@ -23,6 +24,6 @@ export async function GET() {
   ]);
   // Extra safety for WhatsApp: while the panel is open it also pushes messages whose time has come.
   const wa = await getConfig(), chats = wa.connectedAt ? await unreadChats() : 0;
-  if (wa.mode !== 'off' && await dueCount()) after(() => processQueue({ limit: 20 }).then(() => {}, error => console.error('WhatsApp queue failed', error)));
+  if (wa.mode !== 'off' && await dueCount()) after(() => tick({ limit: 20 }).then(() => {}, error => console.error('WhatsApp queue failed', error)));
   return NextResponse.json({ whatsapp: chats, pendingOrders: pending?.n ?? 0, openMessages: messages?.n ?? 0, pendingReviews: pendingReviews?.n ?? 0, stockAlerts: waitingAlerts?.n ?? 0, lowStock: lowStock?.n ?? 0 }, { headers: { 'Cache-Control': 'no-store' } });
 }

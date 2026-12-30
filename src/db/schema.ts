@@ -652,6 +652,13 @@ export const waContacts = pgTable('wa_contacts', {
   name: text('name').notNull().default(''),
   username: text('username').notNull().default(''),
   optedOut: boolean('opted_out').notNull().default(false),
+  /** Offers: 'yes' | 'no' as the person said it, '' = never asked (then customers.marketingOptIn counts). */
+  marketing: text('marketing').notNull().default(''),
+  marketingAt: timestamp('marketing_at'),
+  /** How they said it: button | keyword | checkout | whatsapp (WhatsApp's own stop switch) | staff. */
+  marketingSource: text('marketing_source').notNull().default(''),
+  /** When the shop asked "do you want offers?"; it asks once. */
+  adsAskedAt: timestamp('ads_asked_at'),
   unread: integer('unread').notNull().default(0),
   lastInboundAt: timestamp('last_inbound_at'),
   lastMessageAt: timestamp('last_message_at'),
@@ -660,12 +667,39 @@ export const waContacts = pgTable('wa_contacts', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
 }, (table) => [index('wa_contacts_inbox_idx').on(table.lastMessageAt)]);
 
+/** Marketing campaigns on WhatsApp. Recipients are rows in wa_messages (kind 'campaign'). */
+export const waCampaigns = pgTable('wa_campaigns', {
+  id: serial('id').primaryKey(),
+  name: text('name').notNull(),
+  /** draft → review → ready → scheduled → sending → done; also rejected, paused, stopped. */
+  status: text('status').notNull().default('draft'),
+  audience: jsonb('audience').$type<Record<string, unknown>>().notNull().default({}),
+  body: text('body').notNull().default(''),
+  /** Uploaded photo (/api/media/…) shown above the text; '' = none. */
+  image: text('image').notNull().default(''),
+  buttonText: text('button_text').notNull().default(''),
+  /** Store path the button opens. */
+  target: text('target').notNull().default('/'),
+  couponCode: text('coupon_code').notNull().default(''),
+  template: text('template').unique(),
+  reason: text('reason').notNull().default(''),
+  dailyLimit: integer('daily_limit').notNull().default(200),
+  sendAt: timestamp('send_at'),
+  startedAt: timestamp('started_at'),
+  /** The automatic stop looks only at what happened after this. */
+  resumedAt: timestamp('resumed_at'),
+  finishedAt: timestamp('finished_at'),
+  createdBy: text('created_by').notNull().default(''),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+}, (table) => [index('wa_campaigns_status_idx').on(table.status)]);
+
 /** Every WhatsApp message, in and out. Outgoing rows are also the sending queue (status queued → … → read). */
 export const waMessages = pgTable('wa_messages', {
   id: serial('id').primaryKey(),
   contactId: integer('contact_id').notNull().references(() => waContacts.id, { onDelete: 'cascade' }),
   direction: text('direction').notNull(), // in | out
-  kind: text('kind').notNull(), // event (automatic or by button) | staff | auto (answer to a button) | phone (sent from the app) | customer
+  kind: text('kind').notNull(), // event (automatic or by button) | campaign | staff | auto (answer to a button) | phone (sent from the app) | customer
   event: text('event'),
   orderId: integer('order_id').references(() => orders.id, { onDelete: 'set null' }),
   /** What the customer asked for by pressing a button: confirm | change. */
@@ -686,6 +720,9 @@ export const waMessages = pgTable('wa_messages', {
   dedupeKey: text('dedupe_key').unique(),
   wamid: text('wamid').unique(),
   replyTo: text('reply_to'),
+  campaignId: integer('campaign_id').references(() => waCampaigns.id, { onDelete: 'set null' }),
+  clickedAt: timestamp('clicked_at'),
+  clicks: integer('clicks').notNull().default(0),
   sentBy: text('sent_by'),
   sendAfter: timestamp('send_after').defaultNow().notNull(),
   claimedAt: timestamp('claimed_at'),
@@ -693,7 +730,7 @@ export const waMessages = pgTable('wa_messages', {
   deliveredAt: timestamp('delivered_at'),
   readAt: timestamp('read_at'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
-}, (table) => [index('wa_messages_contact_idx').on(table.contactId, table.id), index('wa_messages_order_idx').on(table.orderId), index('wa_messages_created_idx').on(table.createdAt), index('wa_messages_queue_idx').on(table.sendAfter).where(sql`status in ('queued','sending')`)]);
+}, (table) => [index('wa_messages_contact_idx').on(table.contactId, table.id), index('wa_messages_order_idx').on(table.orderId), index('wa_messages_created_idx').on(table.createdAt), index('wa_messages_campaign_idx').on(table.campaignId), index('wa_messages_queue_idx').on(table.sendAfter).where(sql`status in ('queued','sending')`)]);
 
 /** The texts sent to Meta for approval. A new wording is a new version; the old one stays in use until the new one is approved. */
 export const waTemplates = pgTable('wa_templates', {

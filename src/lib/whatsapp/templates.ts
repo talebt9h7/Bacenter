@@ -1,6 +1,6 @@
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '@/db';
-import { waTemplates } from '@/db/schema';
+import { waCampaigns, waTemplates } from '@/db/schema';
 import { getSettings } from '@/lib/settings';
 import { graph } from './client';
 import type { WaConfig } from './config';
@@ -27,10 +27,16 @@ export async function submitTemplate(config: WaConfig, event: WaEvent, body: str
 export async function applyTemplateUpdate(u: TemplateUpdate) {
   if (!u.name) return;
   await db.update(waTemplates).set({ ...(u.status ? { status: u.status, reason: u.reason ?? '' } : {}), ...(u.category ? { category: u.category } : {}), updatedAt: new Date() }).where(eq(waTemplates.name, u.name));
+  if (!u.status) return;
+  const campaign = (from: string[], status: string, reason = '') => db.update(waCampaigns).set({ status, reason, updatedAt: new Date() }).where(and(eq(waCampaigns.template, u.name), inArray(waCampaigns.status, from)));
+  if (u.status === 'APPROVED') await campaign(['review'], 'ready');
+  else if (u.status === 'REJECTED') await campaign(['review', 'ready', 'scheduled'], 'rejected', u.reason || 'رفضته Meta');
+  else if (['PAUSED', 'DISABLED'].includes(u.status)) { await campaign(['sending'], 'paused', 'Meta أوقفت نص الحملة لأن زباين بلغوا عنه أو حظروا الرقم.'); await campaign(['ready', 'scheduled'], 'rejected', 'Meta أوقفت هذا النص.'); }
 }
 /** Reads the current state of our texts from Meta (in case a webhook was missed). */
 export async function syncTemplates(config: WaConfig) {
-  const ours = new Set((await db.select({ name: waTemplates.name }).from(waTemplates)).map(t => t.name));
+  const [events, campaigns] = await Promise.all([db.select({ name: waTemplates.name }).from(waTemplates), db.select({ name: waCampaigns.template }).from(waCampaigns)]);
+  const ours = new Set([...events, ...campaigns].map(t => t.name).filter(Boolean));
   if (!ours.size) return { ok: true as const };
   const r = await graph<{ data?: { name: string; status: string; category: string; rejected_reason?: string }[] }>(config, `${config.wabaId}/message_templates?fields=name,status,category,rejected_reason&name=ur_&limit=200`);
   if (!r.ok) return { ok: false as const, error: r.error };
