@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { courierSettlements, courierStatementRows, couriers, expenses, moneyMovements, orders, settings, wholesalePayments } from '@/db/schema';
+import { logOrderEvent } from '@/lib/order-history';
 import { clearMemo } from './memo-cache';
 import { accountNames, awaitsSettlement, courierCharge, courierCollected, isLegacyCodPaid, isMoneyAccount, movementKinds, type MoneyAccount } from './accounts-rules';
 
@@ -157,6 +158,7 @@ export async function createSettlement(input: { courierId: number; orderIds: num
     for (const o of rows) {
       const cod = o.paymentMethod === 'cod' && o.status === 'delivered';
       await tx.update(orders).set({ settlementId: settlement.id, ...(cod ? { paymentStatus: 'paid', paidTo: input.account, paidAt: input.settledAt } : {}), updatedAt: new Date() }).where(eq(orders.id, o.id));
+      await logOrderEvent(tx, { orderId: o.id, type: 'payment', message: `Courier statement ${settlement.id}` }, { before: o });
     }
     return settlement;
   });
@@ -167,8 +169,10 @@ export async function deleteSettlement(id: number) {
   return db.transaction(async tx => {
     const [settlement] = await tx.select().from(courierSettlements).where(eq(courierSettlements.id, id)).for('update');
     if (!settlement) throw new AccountsError('الكشف غير موجود.');
+    const rows = await tx.select().from(orders).where(eq(orders.settlementId, id)).for('update');
     await tx.update(orders).set({ paymentStatus: 'unpaid', paidTo: null, paidAt: null, updatedAt: new Date() }).where(and(eq(orders.settlementId, id), eq(orders.paymentMethod, 'cod')));
     await tx.update(orders).set({ settlementId: null }).where(eq(orders.settlementId, id));
+    for (const o of rows) await logOrderEvent(tx, { orderId: o.id, type: 'payment', message: `Courier statement ${id} deleted` }, { before: o });
     await tx.delete(courierSettlements).where(eq(courierSettlements.id, id));
     return settlement;
   });

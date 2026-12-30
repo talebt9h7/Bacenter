@@ -1,6 +1,7 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '@/db';
-import { orderEvents, orders, waContacts, waMessages } from '@/db/schema';
+import { orders, waContacts, waMessages } from '@/db/schema';
+import { logOrderEvent } from '@/lib/order-history';
 import { broadcast } from '@/lib/notify';
 import { transitionOrder } from '@/lib/orders';
 import { fetchMedia } from './client';
@@ -41,7 +42,7 @@ async function receive(m: Inbound, config: WaConfig): Promise<After[]> {
     if (orderId && action) {
       const [before] = await tx.select({ n: sql<number>`count(*)::int` }).from(waMessages).where(and(eq(waMessages.orderId, orderId), eq(waMessages.action, action), eq(waMessages.direction, 'in')));
       firstPress = before.n === 1;
-      if (firstPress) await tx.insert(orderEvents).values({ orderId, type: 'note', message: action === 'confirm' ? 'الزبون أكد الطلب من واتساب' : 'الزبون طلب تعديل على الطلب من واتساب' });
+      if (firstPress) await logOrderEvent(tx, { orderId, type: 'note', message: action === 'confirm' ? 'الزبون أكد الطلب من واتساب' : 'الزبون طلب تعديل على الطلب من واتساب' }, { by: 'customer' });
     }
     // Permission for offers is asked for once per person, right after they confirm an order.
     if (firstPress && action === 'confirm' && config.askMarketing && contact.marketing === '' && !contact.adsAskedAt) { ask = true; await tx.update(waContacts).set({ adsAskedAt: new Date() }).where(eq(waContacts.id, contact.id)); }
@@ -63,8 +64,8 @@ async function receive(m: Inbound, config: WaConfig): Promise<After[]> {
   if (firstPress && action === 'confirm' && config.autoConfirm && orderId) jobs.push(async () => {
     const [order] = await db.select({ status: orders.status }).from(orders).where(eq(orders.id, orderId));
     if (order?.status !== 'pending') return;
-    try { await transitionOrder(orderId, 'confirmed'); await announceStatus(orderId, 'confirmed'); }
-    catch (error) { await db.insert(orderEvents).values({ orderId, type: 'note', message: `ما تأكد الطلب تلقائياً: ${error instanceof Error && error.message === 'INSUFFICIENT_STOCK' ? 'المخزون ما يكفي' : 'خطأ'}` }); }
+    try { await transitionOrder(orderId, 'confirmed', { by: 'customer' }); await announceStatus(orderId, 'confirmed'); }
+    catch (error) { await logOrderEvent(db, { orderId, type: 'note', message: `ما تأكد الطلب تلقائياً: ${error instanceof Error && error.message === 'INSUFFICIENT_STOCK' ? 'المخزون ما يكفي' : 'خطأ'}` }, { by: 'system' }); }
   });
   // The first message since staff last read this chat rings on Telegram; the ones after it do not.
   if (config.notifyInbound && contact.unread === 0 && action !== 'confirm' && m.type !== 'reaction' && !word && !ads) jobs.push(async () => broadcast(`💬 <b>رسالة واتساب من ${esc(contact.name || m.name || localPhone(contact.phone ?? '') || 'زبون')}</b>\n${esc((m.body || typeLabel(m.type)).slice(0, 300))}\n🔗 ${await storeBase()}/admin/whatsapp?chat=${contact.id}`));

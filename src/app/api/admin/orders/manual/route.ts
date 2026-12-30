@@ -3,7 +3,8 @@ import { after, NextRequest, NextResponse } from 'next/server';
 import { randomBytes } from 'node:crypto';
 import { eq, sql } from 'drizzle-orm';
 import { db } from '@/db';
-import { couriers, customers, orderEvents, orders, productVariants, products, shippingZones } from '@/db/schema';
+import { couriers, customers, orders, productVariants, products, shippingZones } from '@/db/schema';
+import { logOrderEvent } from '@/lib/order-history';
 import { accountForMethod, courierFee, gatewayFee, methodAllowed } from '@/lib/accounts-rules';
 import { defaultCourier, getAccountsSettings } from '@/lib/accounts';
 import { requireAdminSection } from '@/lib/admin-auth';
@@ -78,7 +79,7 @@ export async function POST(request: NextRequest) {
       const [customer] = await tx.insert(customers).values({ phone, name, email: email || null, governorate: zone.code, ordersCount: 1, totalSpent: Math.max(0, subtotal - discount), lastOrderAt: new Date() }).onConflictDoUpdate({ target: customers.phone, set: { name, email: sql`COALESCE(NULLIF(${email}, ''), ${customers.email})`, governorate: zone.code, ordersCount: sql`${customers.ordersCount} + 1`, totalSpent: sql`${customers.totalSpent} + ${Math.max(0, subtotal - safeDiscount)}`, lastOrderAt: new Date() } }).returning({ id: customers.id });
       const sessionId = `manual-${randomBytes(8).toString('hex')}`;
       const [created] = await tx.insert(orders).values({ reference, sessionId, customerId: customer.id, email, name, phone, governorate: zone.code, address: { governorate: zone.nameEn, governorateAr: zone.nameAr, city, line1: address, landmark, altPhone, country: 'Iraq' }, items, currency: 'IQD', exchangeRate: settings.exchangeRate, subtotalCents: subtotal, shippingCents: shipping, discountCents: safeDiscount, codFeeCents: codFee, totalCents: total, profitIqd: status === 'delivered' ? orderProfitIqd : 0, deliveredAt: status === 'delivered' ? new Date() : null, paymentMethod, paymentStatus: finalPaymentStatus, ...moneyAt, fulfillment, courierId: courier?.id ?? null, courierFeeIqd: fulfillment === 'courier' && courier ? (status === 'delivered' ? courierFee(courier, zone.code) : null) : null, status, customerNote: note || null, source, sourceNote }).returning({ id: orders.id });
-      await tx.insert(orderEvents).values({ orderId: created.id, type: 'created', message: `Manual order · ${source} · ${paymentMethod}` });
+      await logOrderEvent(tx, { orderId: created.id, type: 'created', message: `Manual order · ${source} · ${paymentMethod}` });
       return { id: created.id, reference, total };
     });
     invalidateCatalog();

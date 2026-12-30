@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { db } from '@/db';
-import { orderEvents, orders, wholesalePayments } from '@/db/schema';
+import { orders, wholesalePayments } from '@/db/schema';
+import { logOrderEvent } from '@/lib/order-history';
 import { requireAdminSection } from '@/lib/admin-auth';
 import { logActivity } from '@/lib/orders';
 import { clearMemo } from '@/lib/memo-cache';
@@ -36,7 +37,7 @@ export async function POST(request: NextRequest) {
       const paid = o.paid + part;
       await tx.insert(wholesalePayments).values({ orderId: o.id, amountIqd: part, note: note ? `دفعة على الحساب · ${note}` : 'دفعة على الحساب', account });
       await tx.update(orders).set({ paidCents: sql`${orders.paidCents} + ${part}`, paymentStatus: paid >= o.total ? 'paid' : 'partial', updatedAt: new Date() }).where(eq(orders.id, o.id));
-      await tx.insert(orderEvents).values({ orderId: o.id, type: 'payment', message: `Payment received on account · ${part} IQD` });
+      await logOrderEvent(tx, { orderId: o.id, type: 'payment', message: `Payment received on account · ${part} IQD` });
       applied.push({ id: o.id, reference: o.reference, amount: part, remaining: o.total - paid });
     }
     return { ok: true, applied, owed: owed - amount };

@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import { db } from '@/db';
-import { activityLog, orderEvents, orders, wholesalePayments } from '@/db/schema';
+import { activityLog, orders, wholesalePayments } from '@/db/schema';
+import { logOrderEvent } from '@/lib/order-history';
 import { WholesaleEditError } from '@/lib/wholesale-edit';
 export async function correctWholesalePayment(orderId: number, input: unknown, executor: typeof db = db) {
   const b = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>;
@@ -25,7 +26,7 @@ export async function correctWholesalePayment(orderId: number, input: unknown, e
     await tx.update(wholesalePayments).set({ amountIqd: amount, note: note || null }).where(eq(wholesalePayments.id, paymentId));
     await tx.update(orders).set({ paidCents: paid, paymentStatus: paid >= order.totalCents ? 'paid' : paid > 0 ? 'partial' : 'unpaid', paymentMethod: paid < order.totalCents ? 'credit' : order.paymentMethod, updatedAt }).where(eq(orders.id, orderId));
     const details = `Payment #${paymentId} corrected · ${payment.amountIqd} → ${amount} IQD · note: ${JSON.stringify(payment.note)} → ${JSON.stringify(note || null)}`;
-    await tx.insert(orderEvents).values({ orderId, type: 'payment_corrected', message: details });
+    await logOrderEvent(tx, { orderId, type: 'payment_corrected', message: details }, { before: order });
     await tx.insert(activityLog).values({ action: 'wholesale.payment_corrected', entity: 'order', entityId: String(orderId), details });
     return { paid, remaining: order.totalCents - paid };
   });

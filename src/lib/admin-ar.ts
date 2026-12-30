@@ -150,6 +150,10 @@ export const ADMIN_AR: Record<string, string> = {
 /** Patterns for messages that contain data (place names, numbers). */
 export const ADMIN_AR_PATTERNS: [RegExp, string][] = [
   [/^Order placed · cash on delivery · (.+)$/, 'تم استلام الطلب · الدفع عند الاستلام · $1'],
+  [/^Courier statement (\d+) · waybill (\d+)$/, 'كشف شركة التوصيل رقم $1 · وصل $2'],
+  [/^Courier statement (\d+) deleted$/, 'انحذف كشف شركة التوصيل رقم $1'],
+  [/^Courier statement (\d+)$/, 'كشف شركة التوصيل رقم $1'],
+  [/^Courier waybill (\d+) back to review$/, 'الوصل $1 رجع للمراجعة'],
   [/^Manual order · (.+)$/, 'طلب يدوي · $1'],
   [/^Wholesale invoice · cash$/, 'فاتورة جملة · نقد'],
   [/^Wholesale invoice · credit$/, 'فاتورة جملة · آجل'],

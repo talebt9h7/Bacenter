@@ -1,0 +1,13 @@
+.admin-timeline .ot-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:2px}
+.admin-timeline span.ot-actor{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;border:1px solid var(--a-line);color:var(--a-ink);font-size:12px;font-weight:600}
+.admin-timeline span.ot-actor.customer,.admin-timeline span.ot-actor.system{color:var(--a-muted);font-weight:500}
+.admin-timeline p.ot-old{color:var(--a-muted)}
+.ot-changes{list-style:none;margin:8px 0 0;padding:0;border:1px solid var(--a-line);border-radius:10px}
+.admin-timeline .ot-changes li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 14px;padding:7px 10px;font-size:13px}
+.admin-timeline .ot-changes li::before{content:none}
+.admin-timeline .ot-changes li+li{border-top:1px solid var(--a-line)}
+.ot-changes b{font-weight:500;color:var(--a-muted)}
+.ot-changes em{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;font-style:normal;color:var(--a-ink)}
+.ot-changes i{font-style:normal;color:var(--a-muted)}
+.ot-changes del{color:var(--a-muted);text-decoration:line-through}
+.ot-changes ins{font-weight:700;text-decoration:none}

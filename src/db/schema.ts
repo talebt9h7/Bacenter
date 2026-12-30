@@ -295,6 +295,11 @@ export const orderEvents = pgTable('order_events', {
   orderId: integer('order_id').notNull().references(() => orders.id, { onDelete: 'cascade' }),
   type: text('type').notNull(),
   message: text('message').notNull(),
+  /** Who did it: owner, user, customer or system. Null on events older than this column. */
+  actorType: text('actor_type'),
+  actorName: text('actor_name'),
+  /** Every field that changed, as OrderChange[] (see lib/order-changes.ts). */
+  changes: jsonb('changes'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 }, (table) => [index('events_order_idx').on(table.orderId)]);
 

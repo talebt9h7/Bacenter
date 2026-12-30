@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { and, asc, desc, eq, inArray, isNotNull, isNull, min, ne, sql } from 'drizzle-orm';
 import { db } from '@/db';
-import { courierSettlements, courierStatementRows, courierStatements, couriers, moneyMovements, orderEvents, orders, wholesalePayments } from '@/db/schema';
+import { courierSettlements, courierStatementRows, courierStatements, couriers, moneyMovements, orders, wholesalePayments } from '@/db/schema';
+import { logOrderEvent } from '@/lib/order-history';
 import { AccountsError, deleteSettlement } from './accounts';
 import { courierNet, type MoneyAccount } from './accounts-rules';
 import { compareRow, DELIVERABLE, expectedAmount, matchStatement, type MatchedRow, type ParsedStatement, type RowKind } from './courier-statement';
@@ -65,7 +66,7 @@ async function closeOrder(tx: Tx, o: Order, c: Closing) {
     ...(opening ? { status: 'delivered', deliveredAt: c.statementAt, profitIqd: orderProductProfit(o.items as never, Number(o.discountCents || 0)) } : {}),
     ...(cod ? { paymentStatus: 'paid', paidTo: c.account, paidAt: c.settledAt } : {}),
   }).where(eq(orders.id, o.id));
-  await tx.insert(orderEvents).values({ orderId: o.id, type: opening ? 'delivered' : 'payment', message: `Courier statement ${c.settlementId} · waybill ${c.waybill}` });
+  await logOrderEvent(tx, { orderId: o.id, type: opening ? 'delivered' : 'payment', message: `Courier statement ${c.settlementId} · waybill ${c.waybill}` }, { before: o });
 }
 
 export type ConfirmInput = { courierId: number; digest: string; receivedIqd: number; account: MoneyAccount; settledAt: Date; note: string | null; fileName: string | null; oldInvoiceId: number | null };
@@ -91,7 +92,7 @@ export async function confirmStatement(parsed: ParsedStatement, input: ConfirmIn
       const paid = invoice.paidCents + oldNet;
       const [payment] = await tx.insert(wholesalePayments).values({ orderId: invoice.id, amountIqd: oldNet, note: `شركة التوصيل · طلبات السستم القديم · كشف ${settlement.id}`, account: input.account, createdAt: input.settledAt }).returning();
       await tx.update(orders).set({ paidCents: paid, paymentStatus: paid >= invoice.totalCents ? 'paid' : 'partial', updatedAt: new Date() }).where(eq(orders.id, invoice.id));
-      await tx.insert(orderEvents).values({ orderId: invoice.id, type: 'payment', message: `Payment received · ${oldNet} IQD · courier statement ${settlement.id}` });
+      await logOrderEvent(tx, { orderId: invoice.id, type: 'payment', message: `Payment received · ${oldNet} IQD · courier statement ${settlement.id}` }, { before: invoice });
       oldPaymentId = payment.id;
     } else if (oldNet) {
       const [movement] = await tx.insert(moneyMovements).values({ kind: 'opening', fromAccount: oldNet < 0 ? input.account : null, toAccount: oldNet > 0 ? input.account : null, amountIqd: Math.abs(oldNet), movedAt: input.settledAt, note: `طلبات السستم القديم · كشف ${settlement.id}` }).returning();
@@ -123,7 +124,7 @@ async function restoreOrder(tx: Tx, o: Order, b: Snapshot, message: string) {
   // An order returned or cancelled after the statement keeps its new status; only the link goes.
   const untouched = o.status === 'delivered';
   await tx.update(orders).set({ settlementId: null, updatedAt: new Date(), ...(untouched ? { status: b.status, courierId: b.courierId, courierFeeIqd: b.courierFeeIqd, paymentStatus: b.paymentStatus, paidTo: b.paidTo, paidAt: date(b.paidAt), trackingNumber: b.trackingNumber, deliveredAt: date(b.deliveredAt), ...(b.status === 'delivered' ? {} : { profitIqd: b.profitIqd }) } : {}) }).where(eq(orders.id, o.id));
-  await tx.insert(orderEvents).values({ orderId: o.id, type: untouched ? b.status : 'payment', message });
+  await logOrderEvent(tx, { orderId: o.id, type: untouched ? b.status : 'payment', message }, { before: o });
 }
 
 /** Deletes a settlement. When it came from a PDF, every order goes back to how it was before. */
@@ -149,6 +150,7 @@ export async function undoSettlement(settlementId: number) {
         const [invoice] = await tx.select().from(orders).where(eq(orders.id, payment.orderId)).for('update');
         const paid = Math.max(0, invoice.paidCents - payment.amountIqd);
         await tx.update(orders).set({ paidCents: paid, paymentStatus: paid <= 0 ? 'unpaid' : paid >= invoice.totalCents ? 'paid' : 'partial', updatedAt: new Date() }).where(eq(orders.id, invoice.id));
+        await logOrderEvent(tx, { orderId: invoice.id, type: 'payment', message: `Courier statement ${settlementId} deleted` }, { before: invoice });
       }
     }
     await tx.delete(courierSettlements).where(eq(courierSettlements.id, settlementId));
@@ -291,7 +293,10 @@ export async function editRow(rowId: number, input: LineEdit) {
 
     if (!money && !relinked) {
       await tx.update(courierStatementRows).set({ ...values, ...(line.kind === 'dup' && renumbered ? { kind: 'none', reason: '' } : {}) }).where(eq(courierStatementRows.id, rowId));
-      if (renumbered && current?.trackingNumber === line.waybill) await tx.update(orders).set({ trackingNumber: input.waybill, updatedAt: new Date() }).where(eq(orders.id, current.id));
+      if (renumbered && current?.trackingNumber === line.waybill) {
+        await tx.update(orders).set({ trackingNumber: input.waybill, updatedAt: new Date() }).where(eq(orders.id, current.id));
+        await logOrderEvent(tx, { orderId: current.id, type: 'edited', message: 'Order details updated' }, { before: current });
+      }
       return { resolved: !!line.resolvedAt, message: 'انحفظت التفاصيل. ما تغيّر أي حساب.', changed };
     }
 

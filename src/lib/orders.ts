@@ -3,6 +3,7 @@ import { variantNameSql } from '@/lib/variant-sql';
 import { and, asc, desc, eq, max, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { activityLog, coupons, couriers, customers, inventoryBatches, inventoryMovements, orderEvents, orders, payments, productVariants, products, shippingZones } from '@/db/schema';
+import { logOrderEvent } from '@/lib/order-history';
 import { roundIqd } from './iraq';
 import { invalidateCatalog } from './cache-tags';
 import type { OrderStatus } from './iraq';
@@ -270,7 +271,7 @@ async function courierFields(tx: Tx, order: typeof orders.$inferSelect, next: st
   return { courierId };
 }
 
-export async function transitionOrder(orderId: number, next: OrderStatus, extra: { trackingNumber?: string | null; courier?: string | null; adminNote?: string | null; paymentStatus?: string; paidTo?: string | null } = {}) {
+export async function transitionOrder(orderId: number, next: OrderStatus, extra: { trackingNumber?: string | null; courier?: string | null; adminNote?: string | null; paymentStatus?: string; paidTo?: string | null; by?: 'customer' | 'system' } = {}) {
   clearMemo('stats:');
   const result = await db.transaction(async tx => {
     const [order] = await tx.select().from(orders).where(eq(orders.id, orderId)).for('update');
@@ -317,7 +318,9 @@ export async function transitionOrder(orderId: number, next: OrderStatus, extra:
       const value = customerOrderValue(order.subtotalCents, order.discountCents);
       await tx.update(customers).set({ ordersCount: sql`${customers.ordersCount} + 1`, totalSpent: sql`${customers.totalSpent} + ${value}`, lastOrderAt: sql`GREATEST(COALESCE(${customers.lastOrderAt}, ${order.createdAt}), ${order.createdAt})`, updatedAt: new Date() }).where(eq(customers.id, order.customerId));
     }
-    await tx.insert(orderEvents).values({ orderId, type: next, message: `Order ${next}${extra.trackingNumber ? ` · ${extra.trackingNumber}` : ''}` });
+    // Saving the note or waybill of an order keeps its status: that is an edit, not a new status.
+    if (previous === next) await logOrderEvent(tx, { orderId, type: 'edited', message: 'Order details updated' }, { before: order, by: extra.by, onlyIfChanged: true });
+    else await logOrderEvent(tx, { orderId, type: next, message: `Order ${next}${extra.trackingNumber ? ` · ${extra.trackingNumber}` : ''}` }, { before: order, by: extra.by });
     return orderId;
   });
   invalidateCatalog();
@@ -420,7 +423,7 @@ export async function updateOrderDetails(orderId: number, input: {
       await tx.update(customers).set({ name: input.name, email: input.email || null, governorate: zone.code, updatedAt: new Date(), totalSpent: sql`GREATEST(${customers.totalSpent} - ${customerOrderValue(order.subtotalCents, order.discountCents)} + ${customerOrderValue(subtotal, safeDiscount)}, 0)`, lastOrderAt: new Date() }).where(eq(customers.id, oldCustomerId));
     }
     await tx.update(orders).set({ customerId, name: input.name, phone: input.phone, email: input.email || '', governorate: zone.code, address: { ...(order.address as Record<string, unknown>), governorate: zone.nameEn, governorateAr: zone.nameAr, city: input.city, line1: input.address, landmark: input.landmark || '', altPhone: (order.address as Record<string, unknown>)?.altPhone || '', country: 'Iraq' }, items: nextItems, subtotalCents: subtotal, source: input.source || order.source, sourceNote: input.sourceNote || null, shippingCents: shipping, discountCents: safeDiscount, totalCents: total, profitIqd: orderProfitIqd, paymentMethod: input.paymentMethod, paymentStatus: money.paymentStatus, ...money.fields, customerNote: input.customerNote || null, updatedAt: new Date() }).where(eq(orders.id, orderId));
-    await tx.insert(orderEvents).values({ orderId, type: 'edited', message: 'Order details updated' });
+    await logOrderEvent(tx, { orderId, type: 'edited', message: 'Order details updated' }, { before: order, onlyIfChanged: true });
     return orderId;
   });
   invalidateCatalog();
@@ -499,7 +502,7 @@ export async function appendItemsToOrder(tx: Tx, orderId: number, added: OrderIt
   const paymentStatus = order.paymentStatus === 'paid' ? (paidCents >= total ? 'paid' : 'partial') : order.paymentStatus;
   await tx.update(orders).set({ items: lines, subtotalCents: subtotal, shippingCents: shipping, totalCents: total, paymentStatus, paidCents, updatedAt: new Date() }).where(eq(orders.id, orderId));
   if (order.customerId) await tx.update(customers).set({ totalSpent: sql`${customers.totalSpent} + ${addedValue}`, lastOrderAt: new Date(), updatedAt: new Date() }).where(eq(customers.id, order.customerId));
-  await tx.insert(orderEvents).values({ orderId, type: 'note', message: `Customer added ${added.map(i => `${i.quantity} × ${i.name} (${i.color})`).join(', ')} · +${addedValue.toLocaleString('en-US')} IQD · ${shipping < order.shippingCents ? `delivery now free (order reached ${freeFrom.toLocaleString('en-US')} IQD)` : 'no extra delivery'}` });
+  await logOrderEvent(tx, { orderId, type: 'note', message: `Customer added ${added.map(i => `${i.quantity} × ${i.name} (${i.color})`).join(', ')} · +${addedValue.toLocaleString('en-US')} IQD · ${shipping < order.shippingCents ? `delivery now free (order reached ${freeFrom.toLocaleString('en-US')} IQD)` : 'no extra delivery'}` }, { before: order, by: 'customer' });
   return { order, items: lines, subtotal, total, shipping, addedValue, paymentStatus, paidCents };
 }
 
@@ -554,7 +557,7 @@ export async function partialDeliver(orderId: number, received: number[], note?:
     const previousReturns = (order.returnedItems as ReturnedItem[] | null) ?? [];
     await tx.update(orders).set({ items: nextItems, returnedItems: [...previousReturns, ...returned], subtotalCents: subtotal, discountCents: discount, totalCents: total, updatedAt: new Date() }).where(eq(orders.id, orderId));
     const summary = returned.map(r => `${r.name} (${r.color}) ×${r.quantity}`).join('، ');
-    await tx.insert(orderEvents).values({ orderId, type: 'note', message: `Partial return at delivery: ${summary}${note ? ` · ${note}` : ''}` });
+    await logOrderEvent(tx, { orderId, type: 'note', message: `Partial return at delivery: ${summary}${note ? ` · ${note}` : ''}` }, { before: order });
   });
   await transitionOrder(orderId, 'delivered');
   invalidateCatalog();

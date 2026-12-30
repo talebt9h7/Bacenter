@@ -4,7 +4,8 @@ import { gatewayFee } from '@/lib/accounts-rules';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { and, desc, eq } from 'drizzle-orm';
 import { db } from '@/db';
-import { cartBundles, cartItems, orderEvents, orders, payments } from '@/db/schema';
+import { cartBundles, cartItems, orders, payments } from '@/db/schema';
+import { logOrderEvent } from '@/lib/order-history';
 import { announceOrder } from '../whatsapp/events';
 import { broadcast } from '../notify';
 import { getSettings } from '../settings';
@@ -47,7 +48,7 @@ export async function startPayment(orderId: number, origin: string, language: 'a
       callbackUrl: provider === 'alqaseh' ? `${base}/api/payments/alqaseh/webhook` : `${base}/api/payments/fib/callback`,
     });
     await db.update(payments).set({ providerRef: result.providerRef || null, redirectUrl: result.redirectUrl, details: result.details, updatedAt: new Date() }).where(eq(payments.id, row.id));
-    await db.insert(orderEvents).values({ orderId, type: 'payment', message: `Electronic payment opened · ${providerName(provider)}${config.mode === 'test' ? ' (test)' : ''}` });
+    await logOrderEvent(db, { orderId, type: 'payment', message: `Electronic payment opened · ${providerName(provider)}${config.mode === 'test' ? ' (test)' : ''}` }, { by: 'customer' });
     return { token, redirectUrl: result.redirectUrl };
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Gateway error';
@@ -87,7 +88,7 @@ export async function applyStatus(payment: PaymentRow, status: PayStatus, raw?: 
   if (status === 'paid') {
     const { qasehFeePercent } = await getAccountsSettings();
     const [order] = await db.update(orders).set({ paymentStatus: 'paid', paymentMethod: 'electronic', paidCents: payment.amountIqd, paidTo: 'qaseh', paidAt: now, gatewayFeeIqd: gatewayFee(payment.amountIqd, qasehFeePercent), updatedAt: now }).where(eq(orders.id, payment.orderId)).returning();
-    await db.insert(orderEvents).values({ orderId: payment.orderId, type: 'payment', message: `Paid electronically · ${providerName(payment.provider)} · ${payment.amountIqd.toLocaleString('en-US')} IQD` });
+    await logOrderEvent(db, { orderId: payment.orderId, type: 'payment', message: `Paid electronically · ${providerName(payment.provider)} · ${payment.amountIqd.toLocaleString('en-US')} IQD` }, { by: 'system' });
     if (order) {
       // Paid: now the shopper's bag can be emptied (it was kept in case they left the payment page).
       if (order.sessionId) { await db.delete(cartItems).where(eq(cartItems.sessionId, order.sessionId)); await db.delete(cartBundles).where(eq(cartBundles.sessionId, order.sessionId)); }
@@ -104,9 +105,9 @@ export async function applyStatus(payment: PaymentRow, status: PayStatus, raw?: 
     }
   } else if (status === 'refunded') {
     await db.update(orders).set({ paymentStatus: 'refunded', paidTo: null, paidAt: null, gatewayFeeIqd: 0, updatedAt: now }).where(eq(orders.id, payment.orderId));
-    await db.insert(orderEvents).values({ orderId: payment.orderId, type: 'payment', message: 'Electronic payment refunded' });
+    await logOrderEvent(db, { orderId: payment.orderId, type: 'payment', message: 'Electronic payment refunded' }, { by: 'system' });
   } else if (status !== 'pending') {
-    await db.insert(orderEvents).values({ orderId: payment.orderId, type: 'payment', message: `Electronic payment ${status}` });
+    await logOrderEvent(db, { orderId: payment.orderId, type: 'payment', message: `Electronic payment ${status}` }, { by: 'system' });
   }
   return updated;
 }

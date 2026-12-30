@@ -7,7 +7,8 @@ import { getBundleById, splitBundlePrice, withSelection } from '@/lib/bundles';
 import { randomBytes } from 'node:crypto';
 import { and, eq, inArray, ne, sql } from 'drizzle-orm';
 import { db } from '@/db';
-import { cartBundles, cartItems, customers, orderEvents, orders, payments, productVariants, products, shippingZones } from '@/db/schema';
+import { cartBundles, cartItems, customers, orders, payments, productVariants, products, shippingZones } from '@/db/schema';
+import { logOrderEvent } from '@/lib/order-history';
 import { getSession } from '@/lib/session';
 import { getSettings, freeShippingFrom } from '@/lib/settings';
 import { iraqPhonePattern, normalizeIraqPhone, roundIqd } from '@/lib/iraq';
@@ -89,7 +90,7 @@ export async function POST(request: NextRequest) {
     for (const stale of unpaid) {
       if (stale.reference === appendTo) continue;
       const [paid] = await db.select({ id: payments.id }).from(payments).where(and(eq(payments.orderId, stale.id), eq(payments.status, 'paid')));
-      if (!paid) await transitionOrder(stale.id, 'cancelled', { adminNote: 'لم يكتمل الدفع الإلكتروني؛ الزبون رجع وأعاد الطلب' }).catch(() => {});
+      if (!paid) await transitionOrder(stale.id, 'cancelled', { adminNote: 'لم يكتمل الدفع الإلكتروني؛ الزبون رجع وأعاد الطلب', by: 'system' }).catch(() => {});
     }
     const promos = await getUpcomingPromotions();
     const result = await db.transaction(async tx => {
@@ -164,7 +165,7 @@ export async function POST(request: NextRequest) {
       // The order is pending at checkout, so realized financial profit stays at zero until delivery.
       // The item-level sale/purchase snapshot is kept for calculating the profit when it is delivered.
       const [created] = await tx.insert(orders).values({ reference, sessionId, customerId: customer.id, email, name, phone, governorate: zone.code, address: { governorate: zone.nameEn, governorateAr: zone.nameAr, city, line1: address, landmark, altPhone, country: 'Iraq' }, items, currency: 'IQD', exchangeRate: rate, subtotalCents: subtotal, shippingCents: shipping, discountCents: discount, codFeeCents: codFee, totalCents: total, profitIqd: 0, couponCode: appliedCoupon, paymentMethod: payment, paymentStatus: 'unpaid', status: 'pending', customerNote: note || null }).returning({ id: orders.id });
-      await tx.insert(orderEvents).values({ orderId: created.id, type: 'created', message: `Order placed · ${payment === 'electronic' ? 'electronic payment' : 'cash on delivery'} · ${zone.nameEn}` });
+      await logOrderEvent(tx, { orderId: created.id, type: 'created', message: `Order placed · ${payment === 'electronic' ? 'electronic payment' : 'cash on delivery'} · ${zone.nameEn}` }, { by: 'customer' });
       // Card payments keep the bag until the payment is confirmed (lib/payments applyStatus empties it),
       // so a shopper who leaves the payment page finds their bag as it was.
       if (!online) await emptyBag(tx, sessionId);

@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, max, sql } from 'drizzle-orm';
 import { db } from '@/db';
-import { activityLog, customers, orderEvents, orders, productVariants, products } from '@/db/schema';
+import { activityLog, customers, orders, productVariants, products } from '@/db/schema';
+import { logOrderEvent } from '@/lib/order-history';
 import { iraqPhonePattern, normalizeIraqPhone } from '@/lib/iraq';
 import { assertAvailable, consumeInventoryBatches, orderProductProfit, restoreInventoryBatches, type OrderItem } from '@/lib/orders';
 import { variantNameArSql, variantNameSql, variantPriceSql } from '@/lib/variant-sql';
@@ -106,7 +107,7 @@ export async function editWholesaleInvoice(id: number, raw: unknown, executor: t
     }
     const updatedAt = new Date(Math.max(Date.now(), order.updatedAt.getTime() + 1));
     await tx.update(orders).set({ customerId, name, phone, address: { ...(order.address as Record<string, unknown>), city, line1: shop }, sourceNote: shop || null, customerNote: note || null, items, subtotalCents: subtotal, discountCents: discount, totalCents: total, profitIqd: orderProductProfit(items, discount), paymentMethod: total > order.paidCents ? 'credit' : (b.payment === 'cash' || b.payment === 'credit' ? b.payment : order.paymentMethod), paymentStatus: order.paidCents >= total ? 'paid' : order.paidCents > 0 ? 'partial' : 'unpaid', updatedAt }).where(eq(orders.id, id));
-    await tx.insert(orderEvents).values({ orderId: id, type: 'edited', message: `Wholesale invoice edited · ${order.totalCents} → ${total} IQD · received payments unchanged` });
+    await logOrderEvent(tx, { orderId: id, type: 'edited', message: `Wholesale invoice edited · ${order.totalCents} → ${total} IQD · received payments unchanged` }, { before: order });
     await tx.insert(activityLog).values({ action: 'wholesale.edit', entity: 'order', entityId: String(id), details: `${order.reference} · ${order.totalCents} → ${total} IQD` });
     return { id, reference: order.reference };
   });
