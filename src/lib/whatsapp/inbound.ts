@@ -3,12 +3,14 @@ import { db } from '@/db';
 import { orderEvents, orders, waContacts, waMessages } from '@/db/schema';
 import { broadcast } from '@/lib/notify';
 import { transitionOrder } from '@/lib/orders';
+import { fetchMedia } from './client';
 import type { WaConfig } from './config';
 import { setMarketing } from './consent';
 import { findOrCreateContact, touchContact } from './contacts';
 import { announceStatus } from './events';
+import { keepCopy } from './keep';
 import { applyStatus, processQueue } from './queue';
-import { ASK_ADS, errorKind, errorText, localPhone, optWord, readAdsPayload, readPayload, toWaId, typeLabel, type Inbound, type WebhookEvents } from './rules';
+import { ASK_ADS, errorKind, errorText, localPhone, optWord, previewOf, readAdsPayload, readPayload, toWaId, typeLabel, type Inbound, type WebhookEvents } from './rules';
 import { applyTemplateUpdate, storeBase } from './templates';
 
 type After = () => Promise<unknown>;
@@ -30,7 +32,7 @@ async function receive(m: Inbound, config: WaConfig): Promise<After[]> {
     const [row] = await tx.insert(waMessages).values({ contactId: contact.id, direction: m.echo ? 'out' : 'in', kind: m.echo ? 'phone' : 'customer', orderId, action, type: m.type, body: m.body, media: m.media, wamid: m.wamid, replyTo: m.replyTo || null, status: m.echo ? 'sent' : 'received', sentAt: m.echo ? m.at : null, createdAt: m.at }).onConflictDoNothing().returning({ id: waMessages.id });
     if (!row) return null; // already stored
     const word = !m.echo && m.type === 'text' && !m.payload ? optWord(m.body) : null;
-    await touchContact(tx, contact.id, { at: m.at, preview: m.body || typeLabel(m.type), direction: m.echo ? 'out' : 'in', unread: !m.echo && action !== 'confirm' && m.type !== 'reaction' && !ads && !word });
+    if (m.type !== 'reaction' || m.body) await touchContact(tx, contact.id, { at: m.at, opens: m.type !== 'reaction', preview: previewOf(m.type, m.body), direction: m.echo ? 'out' : 'in', unread: !m.echo && action !== 'confirm' && m.type !== 'reaction' && !ads && !word });
     if (word === 'out' || word === 'in') await tx.update(waContacts).set({ optedOut: word === 'out' }).where(eq(waContacts.id, contact.id));
     if (word === 'out') await setMarketing(tx, contact, false, 'keyword');
     const offers = ads ? ads.yes : word === 'ads-in' ? true : word === 'ads-out' ? false : null;
@@ -43,9 +45,12 @@ async function receive(m: Inbound, config: WaConfig): Promise<After[]> {
     }
     // Permission for offers is asked for once per person, right after they confirm an order.
     if (firstPress && action === 'confirm' && config.askMarketing && contact.marketing === '' && !contact.adsAskedAt) { ask = true; await tx.update(waContacts).set({ adsAskedAt: new Date() }).where(eq(waContacts.id, contact.id)); }
-    return { contact, orderId, action, word, firstPress, offers, ask };
+    return { id: row.id, contact, orderId, action, word, firstPress, offers, ask };
   });
-  if (!result || m.echo) return jobs;
+  if (!result) return jobs;
+  const file = m.media;
+  if (file && m.type !== 'video') jobs.push(async () => { const got = await fetchMedia(config, file.id); if (got) await keepCopy(result.id, m.type, got.mime || file.mime, Buffer.from(await new Response(got.body).arrayBuffer())); });
+  if (m.echo) return jobs;
   const { contact, orderId, action, word, firstPress, offers, ask } = result;
   const say = async (body: string, data: Record<string, string> = {}) => {
     const [row] = await db.insert(waMessages).values({ contactId: contact.id, direction: 'out', kind: 'auto', orderId, body, data, status: 'queued', category: 'service' }).returning({ id: waMessages.id });

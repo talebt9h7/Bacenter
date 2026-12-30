@@ -109,6 +109,19 @@ export function sessionMessage(m: Outgoing, base: string) {
   return { type: 'text', text: { body: text, preview_url: false } };
 }
 
+// ---------- what staff send from the chat ----------
+export type StaffMessage = { type: string; body: string; replyTo: string | null; media: { id: string; name?: string; voice?: boolean } | null; data: Record<string, string> };
+export const PRODUCT_BUTTON = 'شوف القطعة';
+export function staffMessage(m: StaffMessage) {
+  const caption = m.body ? { caption: m.body } : {};
+  if (m.type === 'reaction') return { type: 'reaction', reaction: { message_id: m.replyTo ?? '', emoji: m.body } };
+  if (m.type === 'product') return { type: 'interactive', interactive: { type: 'cta_url', ...(m.data.imageId ? { header: { type: 'image', image: { id: m.data.imageId } } } : {}), body: { text: m.body.slice(0, 1024) }, action: { name: 'cta_url', parameters: { display_text: PRODUCT_BUTTON, url: m.data.url } } } };
+  if (m.media && m.type === 'image') return { type: 'image', image: { id: m.media.id, ...caption } };
+  if (m.media && m.type === 'video') return { type: 'video', video: { id: m.media.id, ...caption } };
+  if (m.media && m.type === 'audio') return { type: 'audio', audio: { id: m.media.id, ...(m.media.voice ? { voice: true } : {}) } };
+  if (m.media && m.type === 'document') return { type: 'document', document: { id: m.media.id, filename: m.media.name || 'file', ...caption } };
+  return { type: 'text', text: { body: m.body, preview_url: true } };
+}
 // ---------- campaigns ----------
 export const CAMPAIGN_VARS = ['الاسم', 'الكود'];
 export const CAMPAIGN_FOOTER = 'أور للجلود · لإيقاف العروض اكتب: ايقاف العروض';
@@ -253,15 +266,17 @@ type J = Record<string, unknown>;
 const obj = (v: unknown): J => (v && typeof v === 'object' && !Array.isArray(v) ? v as J : {});
 const arr = (v: unknown): J[] => (Array.isArray(v) ? v.map(obj) : []);
 const str = (v: unknown) => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '');
-export type Media = { id: string; mime: string; name?: string; voice?: boolean };
+export type Media = { id: string; mime: string; name?: string; voice?: boolean; seconds?: number };
 export type Inbound = { wamid: string; from: string; bsuid: string; name: string; username: string; at: Date; type: string; body: string; media: Media | null; payload: string; replyTo: string; echo: boolean };
 export type StatusUpdate = { wamid: string; ours: number | null; status: 'sent' | 'delivered' | 'read' | 'failed'; at: Date; bsuid: string; billable: boolean | null; category: string; code: number | null; error: string };
 export type TemplateUpdate = { name: string; status?: string; category?: string; reason?: string };
 export type Preference = { from: string; bsuid: string; stop: boolean };
 export type WebhookEvents = { messages: Inbound[]; statuses: StatusUpdate[]; templates: TemplateUpdate[]; preferences: Preference[] };
 const MEDIA_TYPES = ['image', 'video', 'audio', 'document', 'sticker'];
-const TYPE_AR: Record<string, string> = { image: 'صورة', video: 'فيديو', audio: 'رسالة صوتية', document: 'ملف', sticker: 'ملصق', location: 'موقع على الخريطة', contacts: 'جهة اتصال' };
+const TYPE_AR: Record<string, string> = { image: 'صورة', video: 'فيديو', audio: 'رسالة صوتية', document: 'ملف', sticker: 'ملصق', location: 'موقع على الخريطة', contacts: 'جهة اتصال', reaction: 'تفاعل', product: 'قطعة من المتجر' };
 export const typeLabel = (type: string) => TYPE_AR[type] ?? 'رسالة';
+/** The line under a name in the chat list. */
+export const previewOf = (type: string, body: string) => type === 'reaction' ? `تفاعل ${body}` : type === 'product' ? `قطعة: ${body.split('\n')[0].replace(/\*/g, '')}` : body || typeLabel(type);
 const when = (v: unknown) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? new Date(n * 1000) : new Date(); };
 
 function readMessage(m: J, contact: J, echo: boolean): Inbound | null {
@@ -274,12 +289,12 @@ function readMessage(m: J, contact: J, echo: boolean): Inbound | null {
   else if (MEDIA_TYPES.includes(type)) { media = { id: str(part.id), mime: str(part.mime_type).split(';')[0], ...(str(part.filename) ? { name: str(part.filename).slice(0, 120) } : {}), ...(part.voice === true ? { voice: true } : {}) }; body = str(part.caption); }
   else if (type === 'location') body = [str(part.name), str(part.address), `https://maps.google.com/?q=${Number(part.latitude) || 0},${Number(part.longitude) || 0}`].filter(Boolean).join('\n');
   else if (type === 'contacts') body = arr(m.contacts).map(c => [str(obj(c.name).formatted_name), str(arr(c.phones)[0]?.phone)].filter(Boolean).join(' · ')).join('\n');
-  else if (type === 'reaction') { body = str(part.emoji); if (!body) return null; }
+  else if (type === 'reaction') { body = str(part.emoji); if (!str(part.message_id)) return null; } // no emoji = the reaction was taken back
   else { kind = 'unsupported'; body = ''; }
   const profile = obj(contact.profile);
   // In an echo (the owner answered from the phone app) the customer is the recipient.
   const from = echo ? str(m.to) || str(contact.wa_id) : str(m.from) || str(contact.wa_id);
-  return { wamid, from: toWaId(from), bsuid: (echo ? str(m.to_user_id) : str(m.from_user_id)) || str(contact.user_id), name: str(profile.name).slice(0, 100), username: str(profile.username).slice(0, 60), at: when(m.timestamp), type: kind, body: body.slice(0, 4096), media, payload: payload.slice(0, 200), replyTo: str(obj(m.context).id), echo };
+  return { wamid, from: toWaId(from), bsuid: (echo ? str(m.to_user_id) : str(m.from_user_id)) || str(contact.user_id), name: str(profile.name).slice(0, 100), username: str(profile.username).slice(0, 60), at: when(m.timestamp), type: kind, body: body.slice(0, 4096), media, payload: payload.slice(0, 200), replyTo: type === 'reaction' ? str(part.message_id) : str(obj(m.context).id), echo };
 }
 /** Meta's webhook JSON → the few things the shop cares about. Anything for another number is ignored. */
 export function readWebhook(json: unknown, phoneNumberId: string): WebhookEvents {

@@ -90,7 +90,12 @@ one `dedupe_key` per order and event, and only moves forward (queued → sending
 messages wait `delaySeconds` and are checked against the order again before sending. An answer lost after Meta took the message
 stays "sending" for ten minutes; the delivery webhook settles it, so it is not sent twice. Account problems (expired key,
 billing) pause the queue instead of failing messages. Inside the 24-hour window order updates go as free-form replies.
-Setup: apply `drizzle/0043`, connect the number in Admin → WhatsApp → Settings, then run `docs/whatsapp-cron.sql`. Keys are
+Chat: staff send text, photos, video, files, voice notes (`voice.ts` moves the browser's WebM/Opus into Ogg, the only form WhatsApp
+plays as a voice note), quotes, reactions, saved replies (`replies.ts`) and pieces from the shop (`product-card.ts`). `files.ts` judges
+a file by its bytes; one over 4 MB arrives in parts (`uploads/[id]`). `wa_files` (`drizzle/0044`) keeps those parts for a moment and our
+own copies of photos, voice notes and files up to 3 MB, because Meta deletes them after 7 days; videos are not kept. `whatsapp-live.tsx`
+asks `/live` for a short stamp (3 s in the chats, 30 s elsewhere) and rings.
+Setup: apply `drizzle/0043` and `0044`, connect the number in Admin → WhatsApp → Settings, then run `docs/whatsapp-cron.sql`. Keys are
 encrypted with `ADMIN_SESSION_SECRET` (or `WHATSAPP_KEY`); changing it means entering them again. Any new code that changes an
 order's status should call `announceStatus()`.
 

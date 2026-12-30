@@ -50,4 +50,40 @@ test('filters choose who they say', () => {
   assert.deepEqual(a.cleanAudience({ orders: 'x', bought: ['a b', 'ok', 5], minSpent: -4, olderThan: 'x' }), { ...a.everyone, bought: ['ok'] });
 });
 test('ready-made campaigns pass the checks once their gaps are filled', () => { const list = st.starters(['handbag', 'wallets']); assert.equal(list.length, 5); assert.ok(!st.starters(['handbag']).some(s => s.key === 'pair')); for (const s of list) { const c = { body: s.body.replace(/\[.*?\]/, 'الخميس'), buttonText: s.buttonText, couponCode: s.coupon ? 'UR10' : '', hasImage: false }; assert.equal(r.campaignProblem(c), null, s.key); } });
+// ---------- chat: voice, files, reactions, saved replies ----------
+const vo = load('whatsapp/voice.ts'), fl = load('whatsapp/files.ts', { './voice': vo }), rt = load('whatsapp/reply-text.ts'), pc = load('whatsapp/product-card.ts', { '@/lib/number-format': { numberFormat: l => new Intl.NumberFormat(l) }, '@/lib/types': { primaryImage: c => c.images[0] } });
+const { webm, mp4 } = require('./whatsapp-samples.cjs');
+test('a browser recording becomes a one-channel Ogg voice note, sound untouched', () => {
+  const r = vo.webmToOgg(webm(150)); assert.equal(r.seconds, 3); assert.equal(r.ogg.subarray(0, 4).toString(), 'OggS'); assert.equal(r.ogg[28 + 9], 1); // channels in OpusHead
+  let at = 0, pages = 0, granule = 0n, last = 0; while (at < r.ogg.length) { assert.equal(r.ogg.subarray(at, at + 4).toString(), 'OggS'); const n = r.ogg[at + 26]; granule = r.ogg.readBigInt64LE(at + 6); last = r.ogg[at + 5]; at += 27 + n + r.ogg.subarray(at + 27, at + 27 + n).reduce((a, b) => a + b, 0); pages++; }
+  assert.equal(at, r.ogg.length); assert.equal(pages, 5); assert.equal(granule, 144000n); assert.equal(last, 4);
+  assert.ok(vo.webmToOgg(webm(150).subarray(0, 4000)).seconds >= 1); assert.equal(vo.webmToOgg(Buffer.from('nothing')), null); assert.equal(vo.webmToOgg(Buffer.alloc(0)), null);
+});
+test('a file is judged by what is in it, not by its name', () => {
+  const is = (d, n, v) => { const x = fl.prepareFile(d, n, v); return x.error ? 'error' : `${x.type} ${x.mime}`; };
+  assert.equal(is(Buffer.from('%PDF-1.7 x'), 'فاتورة.pdf'), 'document application/pdf'); assert.equal(is(Buffer.from('MZ\x90\x00bad', 'latin1'), 'صورة.jpg'), 'error'); assert.equal(is(Buffer.from('ffd8ffe0aa', 'hex'), 'x.pdf'), 'image image/jpeg');
+  assert.equal(is(webm(60), 'voice.webm', true), 'audio audio/ogg'); assert.equal(is(webm(60), 'x.webm'), 'error'); assert.equal(is(Buffer.from('504b0304aa00', 'hex'), 'a.zip'), 'error'); assert.equal(is(Buffer.from('504b0304aa00', 'hex'), 'a.xlsx').split(' ')[0], 'document');
+  assert.equal(is(Buffer.from('<script>'), 'a.html'), 'error'); assert.equal(is(Buffer.alloc(0), 'a.txt'), 'error'); assert.match(fl.prepareFile(mp4('hvc1', 100), 'a.mov').error, /HEVC/); assert.match(fl.prepareFile(Buffer.alloc(fl.MAX_FILE + 1, 1), 'a.txt').error, /16/);
+});
+test('a phone video gets its index first, and every pointer still finds its picture', () => {
+  const src = mp4('avc1', 5000), out = fl.prepareFile(src, 'IMG_1.MOV'); assert.equal(out.mime, 'video/mp4'); assert.equal(out.name, 'IMG_1.mp4'); assert.equal(out.data.length, src.length); assert.ok(out.data.indexOf('moov') < out.data.indexOf('mdat')); assert.ok(!out.data.includes('qt  '));
+  const at = out.data.readUInt32BE(out.data.indexOf('stco') + 12); assert.equal(out.data.subarray(at, at + 5).toString(), 'FRAME'); assert.ok(src.includes('qt  '), 'the original is not changed');
+});
+test('each kind of staff message has the shape Meta asks for', () => {
+  const m = x => r.staffMessage({ type: 'text', body: '', replyTo: null, media: null, data: {}, ...x });
+  assert.deepEqual(m({ type: 'audio', media: { id: '9', voice: true } }), { type: 'audio', audio: { id: '9', voice: true } }); assert.deepEqual(m({ type: 'document', media: { id: '9', name: 'a.pdf' }, body: 'x' }).document, { id: '9', filename: 'a.pdf', caption: 'x' });
+  assert.deepEqual(m({ type: 'reaction', body: '👍', replyTo: 'w1' }).reaction, { message_id: 'w1', emoji: '👍' }); const c = m({ type: 'product', body: 'x', data: { url: 'https://a/b', imageId: '5' } }).interactive; assert.equal(c.header.image.id, '5'); assert.equal(c.action.parameters.url, 'https://a/b'); assert.ok([...c.action.parameters.display_text].length <= 20);
+});
+test('reactions: read with their target, taken back when empty, emoji only', () => {
+  const w = e => r.readWebhook({ entry: [{ changes: [{ field: 'messages', value: { metadata: { phone_number_id: '1' }, messages: [{ from: '9647701234567', id: 'x', type: 'reaction', reaction: { message_id: 'w7', ...e } }] } }] }] }, '1').messages[0];
+  assert.equal(w({ emoji: '❤️' }).replyTo, 'w7'); assert.equal(w({}).body, ''); for (const e of ['👍', '❤️', '👍🏽', '👨‍👩‍👧', '']) assert.ok(rt.isEmoji(e), e); for (const e of ['x', '12', 'هلو', '👍 نعم', '😀'.repeat(20)]) assert.ok(!rt.isEmoji(e), e);
+});
+test('saved replies are cleaned and filled with the customer’s name', () => {
+  assert.deepEqual(rt.readReplies([{ id: 'a', title: ' توصيل ', text: ' نوصل ' }, { id: 'a', title: 'x', text: 'y' }, { title: '', text: 'z' }, null, 5]), [{ id: 'a', title: 'توصيل', text: 'نوصل' }]); assert.deepEqual(rt.readReplies('x'), []);
+  assert.equal(rt.fillReply('هلا {الاسم}، طلبك {رقم_الطلب} جاهز', { name: 'أحمد', order: 'UR-1' }), 'هلا أحمد، طلبك UR-1 جاهز'); assert.equal(rt.fillReply('هلا {الاسم}', {}), 'هلا عزيزنا');
+});
+test('a piece is sent at today’s price, with the old one beside it only in a sale', () => {
+  const c = { id: 1, name: 'Brown', nameAr: 'بني', images: ['/api/media/3'], stock: 1 }, p = { id: 'craft', name: 'Craft', nameAr: 'كرافت', salePriceIqd: 30000, colors: [c] }; const x = pc.productCard(p, c, 'https://s'); assert.equal(x.text, '*كرافت*\nاللون: بني\nالسعر: 30,000 د.ع'); assert.equal(x.url, 'https://s/products/craft?color=Brown');
+  assert.match(pc.productCard({ ...p, salePriceIqd: 25000, originalPriceIqd: 30000 }, c, '').text, /25,000 د\.ع بدل 30,000/);
+});
 console.log(`${n} checks passed`);

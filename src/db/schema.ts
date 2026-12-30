@@ -667,6 +667,14 @@ export const waContacts = pgTable('wa_contacts', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
 }, (table) => [index('wa_contacts_inbox_idx').on(table.lastMessageAt)]);
 
+/** Files from WhatsApp chats: 'm:<message id>' = our copy, 'u:<upload>:<part>' = a part of a file being uploaded. */
+export const waFiles = pgTable('wa_files', {
+  key: text('key').primaryKey(),
+  mime: text('mime').notNull(),
+  data: bytea('data').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
 /** Marketing campaigns on WhatsApp. Recipients are rows in wa_messages (kind 'campaign'). */
 export const waCampaigns = pgTable('wa_campaigns', {
   id: serial('id').primaryKey(),
@@ -706,7 +714,7 @@ export const waMessages = pgTable('wa_messages', {
   action: text('action'),
   type: text('type').notNull().default('text'),
   body: text('body').notNull().default(''),
-  media: jsonb('media').$type<{ id: string; mime: string; name?: string; voice?: boolean } | null>(),
+  media: jsonb('media').$type<{ id: string; mime: string; name?: string; voice?: boolean; seconds?: number } | null>(),
   /** Extra facts the queue needs when it builds the message (product link, product name…). */
   data: jsonb('data').$type<Record<string, string>>().notNull().default({}),
   template: text('template'),

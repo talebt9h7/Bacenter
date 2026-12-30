@@ -1,11 +1,11 @@
 import { and, desc, eq, inArray, lte, sql } from 'drizzle-orm';
-import sharp from 'sharp';
 import { db } from '@/db';
-import { coupons, customers, media, orders, waCampaigns, waContacts, waMessages } from '@/db/schema';
+import { coupons, customers, orders, waCampaigns, waContacts, waMessages } from '@/db/schema';
 import { cleanAudience, loadPeople, reachOf } from './audience';
 import { graph, uploadHeaderSample, uploadImage } from './client';
 import { isConnected, loadConfig, type WaConfig } from './config';
 import { findOrCreateContact } from './contacts';
+import { libraryPhoto } from './keep';
 import { processQueue } from './queue';
 import { ATTRIBUTION_DAYS, campaignAlarm, campaignComponents, campaignProblem, localPhone, planSends } from './rules';
 import { storeBase } from './templates';
@@ -17,11 +17,9 @@ export const TEXT_OPEN = ['draft', 'rejected'];
 const firstName = (name: string) => name.trim().split(/\s+/)[0] || 'زبوننا';
 
 async function jpegOf(image: string) {
-  const id = /^\/api\/media\/(\d+)$/.exec(image)?.[1];
-  const [row] = id ? await db.select({ data: media.data }).from(media).where(eq(media.id, Number(id))) : [];
-  if (!row) throw new CampaignError('الصورة غير موجودة. ارفعها من جديد.');
-  try { return await sharp(row.data).rotate().resize(1200, 1200, { fit: 'inside', withoutEnlargement: true }).flatten({ background: '#fff' }).jpeg({ quality: 86 }).toBuffer(); }
-  catch { throw new CampaignError('الصورة ما تنقرا. جرب صورة ثانية.'); }
+  const photo = await libraryPhoto(image).catch(() => { throw new CampaignError('الصورة ما تنقرا. جرب صورة ثانية.'); });
+  if (!photo) throw new CampaignError('الصورة غير موجودة. ارفعها من جديد.');
+  return photo;
 }
 export async function getCampaign(id: number) { const [c] = await db.select().from(waCampaigns).where(eq(waCampaigns.id, id)); return c ?? null; }
 

@@ -8,7 +8,7 @@ import { stillAgrees } from './audience';
 import { sendMessage } from './client';
 import { getHealth, loadConfig, setHealth, type WaConfig } from './config';
 import { touchContact, type Contact } from './contacts';
-import { askAdsMessage, campaignMessage, daysText, EVENT_DEFS, EVENT_STATUSES, isEvent, localPhone, MAX_ATTEMPTS, movesForward, planSends, renderBody, retryDelay, sessionMessage, templateMessage, windowOpen, type Outgoing, type WaEvent } from './rules';
+import { askAdsMessage, campaignMessage, daysText, EVENT_DEFS, EVENT_STATUSES, isEvent, localPhone, MAX_ATTEMPTS, movesForward, planSends, renderBody, retryDelay, sessionMessage, previewOf, staffMessage, templateMessage, windowOpen, type Outgoing, type WaEvent } from './rules';
 import { approvedTemplate, storeBase } from './templates';
 
 export type Message = typeof waMessages.$inferSelect;
@@ -52,8 +52,7 @@ async function build(row: Message, contact: Contact, config: WaConfig): Promise<
   if (row.kind !== 'event') {
     if (!windowOpen(contact.lastInboundAt)) return { skip: 'مرت 24 ساعة على آخر رسالة من الزبون' };
     if (row.data.ask === 'ads') return { payload: askAdsMessage(), body: row.body, template: null, category: 'service', type: 'text' };
-    if (row.type === 'image' && row.media) return { payload: { type: 'image', image: { id: row.media.id, ...(row.body ? { caption: row.body } : {}) } }, body: row.body, template: null, category: 'service', type: 'image' };
-    return { payload: { type: 'text', text: { body: row.body, preview_url: true } }, body: row.body, template: null, category: 'service', type: 'text' };
+    return { payload: staffMessage(row), body: row.body, template: null, category: 'service', type: row.type };
   }
   if (!isEvent(row.event)) return { skip: 'نوع رسالة غير معروف' };
   const event: WaEvent = row.event, def = EVENT_DEFS[event];
@@ -87,12 +86,12 @@ async function deliver(row: Message, config: WaConfig): Promise<'ok' | 'hold'> {
   if ('later' in built) { await settle(row.id, { status: 'queued', attempts: Math.max(0, row.attempts - 1), sendAfter: built.later }); return 'ok'; }
   if ('skip' in built) { await settle(row.id, { status: row.kind === 'event' || row.kind === 'campaign' ? 'skipped' : 'failed', error: built.skip }); return 'ok'; }
   await db.update(waMessages).set({ body: built.body, template: built.template, category: built.category, type: built.type }).where(eq(waMessages.id, row.id));
-  const r = await sendMessage(config, contact, row.id, built.payload, row.replyTo);
+  const r = await sendMessage(config, contact, row.id, built.payload, row.type === 'reaction' ? null : row.replyTo);
   if (r.ok) {
     const now = new Date();
     // Meta's "delivered" can arrive before this line runs; it is never pulled back.
     await db.update(waMessages).set({ wamid: r.wamid, sentAt: sql`coalesce(${waMessages.sentAt}, ${now.toISOString()}::timestamp)`, errorCode: null, error: null, status: sql`case when ${waMessages.status} = 'sending' then 'accepted' else ${waMessages.status} end` }).where(eq(waMessages.id, row.id));
-    await touchContact(db, contact.id, { at: now, preview: built.body || 'صورة', direction: 'out' });
+    if (built.type !== 'reaction' || built.body) await touchContact(db, contact.id, { at: now, preview: previewOf(built.type, built.body), direction: 'out' });
     return 'ok';
   }
   if (r.kind === 'unknown') { await db.update(waMessages).set({ error: r.error }).where(eq(waMessages.id, row.id)); return 'ok'; } // stays "sending"; see STUCK_MS

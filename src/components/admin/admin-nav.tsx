@@ -77,6 +77,8 @@ export function AdminNav({ actor }: { actor: AdminActor }) {
     document.addEventListener('visibilitychange', load);
     return () => { alive = false; window.clearInterval(timer); document.removeEventListener('visibilitychange', load); };
   }, [pathname]);
+  // The WhatsApp badge follows the chats at once instead of waiting for the next count.
+  useEffect(() => { const on = (e: Event) => { const n = (e as CustomEvent<{ unread: number }>).detail.unread; setPulse(p => p && p.whatsapp !== n ? { ...p, whatsapp: n } : p); }; window.addEventListener('ur-wa-live', on); return () => window.removeEventListener('ur-wa-live', on); }, []);
   async function logout() { await fetch('/api/admin/login', { method: 'DELETE' }); router.replace('/admin/login'); router.refresh(); }
   const tr = (label: string) => adminT(label as keyof typeof import('@/lib/i18n').adminTranslations, language as AppLanguage);
   const badges: Record<string, { n: number; tone: string; title: string }> = pulse ? {

@@ -39,14 +39,14 @@ export async function findOrCreateContact(tx: Tx, who: { phone?: string; bsuid?:
   return updated;
 }
 /** Keeps the conversation list in step with the newest message. */
-export async function touchContact(tx: Tx | typeof db, id: number, m: { at: Date; preview: string; direction: 'in' | 'out'; unread?: boolean }) {
+export async function touchContact(tx: Tx | typeof db, id: number, m: { at: Date; preview: string; direction: 'in' | 'out'; unread?: boolean; /** false: does not reopen the 24-hour window (a reaction). */ opens?: boolean }) {
   const preview = m.preview.replace(/\s+/g, ' ').trim().slice(0, 140), iso = m.at.toISOString();
   const newest = sql`(${waContacts.lastMessageAt} is null or ${waContacts.lastMessageAt} <= ${iso}::timestamp)`;
   await tx.update(waContacts).set({
     lastPreview: sql`case when ${newest} then ${preview} else ${waContacts.lastPreview} end`,
     lastDirection: sql`case when ${newest} then ${m.direction} else ${waContacts.lastDirection} end`,
     lastMessageAt: sql`greatest(coalesce(${waContacts.lastMessageAt}, ${iso}::timestamp), ${iso}::timestamp)`,
-    ...(m.direction === 'in' ? { lastInboundAt: sql`greatest(coalesce(${waContacts.lastInboundAt}, ${iso}::timestamp), ${iso}::timestamp)` } : {}),
+    ...(m.direction === 'in' && m.opens !== false ? { lastInboundAt: sql`greatest(coalesce(${waContacts.lastInboundAt}, ${iso}::timestamp), ${iso}::timestamp)` } : {}),
     ...(m.unread ? { unread: sql`${waContacts.unread} + 1` } : {}),
   }).where(eq(waContacts.id, id));
 }

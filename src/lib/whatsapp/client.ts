@@ -36,12 +36,13 @@ export async function sendMessage(config: WaConfig, to: Recipient, id: number, m
 /** Shows the customer two blue ticks on their last message. */
 export const markRead = (config: WaConfig, wamid: string) => graph(config, `${config.phoneNumberId}/messages`, { method: 'POST', json: { messaging_product: 'whatsapp', status: 'read', message_id: wamid }, timeout: 6000 });
 
-export async function uploadImage(config: WaConfig, file: Buffer) {
-  const form = new FormData();
-  form.append('messaging_product', 'whatsapp'); form.append('type', 'image/jpeg');
-  form.append('file', new Blob([new Uint8Array(file)], { type: 'image/jpeg' }), 'photo.jpg');
-  return graph<{ id: string }>(config, `${config.phoneNumberId}/media`, { method: 'POST', form, timeout: 30000 });
+export async function uploadMedia(config: WaConfig, file: { data: Buffer; mime: string; name: string }) {
+  const form = new FormData(), type = file.mime === 'audio/ogg' ? 'audio/ogg; codecs=opus' : file.mime; // plain "audio/ogg" is refused
+  form.append('messaging_product', 'whatsapp'); form.append('type', type);
+  form.append('file', new Blob([new Uint8Array(file.data)], { type }), file.name);
+  return graph<{ id: string }>(config, `${config.phoneNumberId}/media`, { method: 'POST', form, timeout: 45000 });
 }
+export const uploadImage = (config: WaConfig, data: Buffer) => uploadMedia(config, { data, mime: 'image/jpeg', name: 'photo.jpg' });
 /** The sample photo Meta's reviewers see with a campaign text (Resumable Upload API). */
 export async function uploadHeaderSample(config: WaConfig, file: Buffer): Promise<GraphResult<{ h: string }>> {
   const app = await graph<{ id: string }>(config, 'app?fields=id');
@@ -52,12 +53,12 @@ export async function uploadHeaderSample(config: WaConfig, file: Buffer): Promis
 }
 const MEDIA_HOSTS = /(^|\.)(fbsbx\.com|fbcdn\.net|facebook\.com|whatsapp\.net)$/;
 /** A photo or voice note a customer sent. The link Meta gives only opens with our key, so the server fetches it. */
-export async function fetchMedia(config: WaConfig, mediaId: string) {
+export async function fetchMedia(config: WaConfig, mediaId: string, range?: string | null) {
   const meta = await graph<{ url?: string; mime_type?: string; file_size?: number }>(config, encodeURIComponent(mediaId));
   if (!meta.ok || !meta.data.url) return null;
   const url = new URL(meta.data.url);
   const test = process.env.WHATSAPP_GRAPH_BASE && url.origin === new URL(process.env.WHATSAPP_GRAPH_BASE).origin;
   if (!test && (url.protocol !== 'https:' || !MEDIA_HOSTS.test(url.hostname))) return null;
-  const r = await fetch(url, { headers: { Authorization: `Bearer ${secretsOf(config).token}` }, signal: AbortSignal.timeout(30000), cache: 'no-store' });
-  return r.ok && r.body ? { body: r.body, mime: (meta.data.mime_type ?? r.headers.get('content-type') ?? '').split(';')[0].trim() } : null;
+  const r = await fetch(url, { headers: { Authorization: `Bearer ${secretsOf(config).token}`, ...(range ? { Range: range } : {}) }, signal: AbortSignal.timeout(30000), cache: 'no-store' });
+  return r.ok && r.body ? { body: r.body, mime: (meta.data.mime_type ?? r.headers.get('content-type') ?? '').split(';')[0].trim(), partial: r.status === 206 ? r.headers.get('content-range') : null, length: r.headers.get('content-length') } : null;
 }

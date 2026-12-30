@@ -23,4 +23,4 @@ export function dayName(iso: string, ar: boolean) {
   return d.toLocaleDateString(ar ? 'ar-IQ-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'long', timeZone: 'Asia/Baghdad' });
 }
 export const dayTime = (iso: string, ar: boolean) => `${dayName(iso, ar)} ${clock(iso, ar)}`;
-export const placeholder = (m: Pick<MessageRow, 'type' | 'media'>, ar: boolean) => ({ image: ar ? 'صورة' : 'Photo', video: ar ? 'فيديو' : 'Video', audio: ar ? 'رسالة صوتية' : 'Voice note', document: ar ? 'ملف' : 'File', sticker: ar ? 'ملصق' : 'Sticker', unsupported: ar ? 'رسالة نوعها ما ينعرض هنا. افتحها من الموبايل.' : 'This kind of message can’t be shown here.' } as Record<string, string>)[m.type] ?? '';
+export const placeholder = (m: Pick<MessageRow, 'type' | 'media'>, ar: boolean) => ({ product: ar ? 'قطعة من المتجر' : 'Piece from the shop', image: ar ? 'صورة' : 'Photo', video: ar ? 'فيديو' : 'Video', audio: ar ? 'رسالة صوتية' : 'Voice note', document: ar ? 'ملف' : 'File', sticker: ar ? 'ملصق' : 'Sticker', unsupported: ar ? 'رسالة نوعها ما ينعرض هنا. افتحها من الموبايل.' : 'This kind of message can’t be shown here.' } as Record<string, string>)[m.type] ?? '';
