@@ -64,6 +64,7 @@ export function Checkout({ initialConfig = null }: { initialConfig?: Config | nu
   // What is wrong with each field, written under it (the browser's own bubbles follow the phone's language and vanish).
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [altOpen, setAltOpen] = useState(false);
+  const [noteOpen, setNoteOpen] = useState(false);
   const [order, setOrder] = useState<PlacedOrder | null>(null);
   // An order of this phone that has not shipped yet: the bag can join it with no second delivery fee.
   const [openOrder, setOpenOrder] = useState<OpenOrder | null>(null);
@@ -307,6 +308,11 @@ export function Checkout({ initialConfig = null }: { initialConfig?: Config | nu
         </fieldset>
         {!altOpen && <button type="button" className="c1-link" onClick={() => { setAltOpen(true); requestAnimationFrame(() => document.getElementById('altPhone')?.focus()); }}><Plus size={18} aria-hidden="true" /> <u>{ar ? 'رقم ثاني (اختياري)' : 'Second number (optional)'}</u></button>}
         <div className="co-field" hidden={!altOpen}><label htmlFor="altPhone">{ar ? 'رقم ثاني (اختياري)' : 'Second number (optional)'}</label><div className="c1-input"><Smartphone size={20} aria-hidden="true" /><input {...fieldProps('altPhone')} type="tel" inputMode="tel" dir="ltr" placeholder="07XX XXX XXXX" maxLength={20} /></div>{fieldError('altPhone')}</div>
+
+        {/* The note belongs to a new order; items joining an earlier order keep that order's note. */}
+        {!appending && (noteOpen
+          ? <div className="co-field"><label htmlFor="note">{ar ? 'ملاحظة على الطلب (اختياري)' : 'Order note (optional)'}</label><textarea id="note" name="note" rows={3} maxLength={500} autoFocus placeholder={ar ? 'مثال: اتصلوا بعد الساعة 4، أو الطلب هدية' : 'e.g. call after 4 pm, or this is a gift'} /></div>
+          : <button type="button" className="c1-link" onClick={() => setNoteOpen(true)}><Plus size={18} aria-hidden="true" /> <u>{ar ? 'أضف ملاحظة على الطلب' : 'Add a note to the order'}</u></button>)}
 
         {!appending && <>
           <h2 className="c1-h"><CreditCard size={26} aria-hidden="true" /> {ar ? 'طريقة الدفع' : 'Payment method'}</h2>

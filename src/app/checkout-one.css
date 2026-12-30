@@ -40,7 +40,9 @@ html body .c1-h{display:flex;align-items:center;gap:10px;margin:8px 0 0!importan
 html body .cs-page .co-field[hidden]{display:none}
 html body .cs-page .co-field label{color:var(--cs-ink)}
 html body .cs-page .co-field input,html body .cs-page .co-field select{border-color:#a89f95!important;border-radius:12px!important}
-html body .cs-page .co-field input::placeholder{color:#756d63}
+html body .cs-page .co-field textarea{min-height:92px;padding:12px 14px;border:1px solid #a89f95;border-radius:12px;font:inherit;font-size:16px!important;line-height:1.6;color:var(--cs-ink);resize:vertical}
+html body .cs-page .co-field textarea:focus{border-color:var(--cs-ink);box-shadow:0 0 0 3px rgba(31,27,22,.08)}
+html body .cs-page .co-field input::placeholder,html body .cs-page .co-field textarea::placeholder{color:#756d63}
 html body .cs-page .co-field [aria-invalid="true"]{border:2px solid #b3261e!important;background:#fff6f5!important}
 html body .cs-page .co-field small.co-error{color:#b3261e!important;font-size:13px!important;font-weight:600;line-height:1.6}
 .c1-input,.c1-select{position:relative}
