@@ -33,26 +33,35 @@ export type EditorOptions = Awaited<ReturnType<typeof editorOptions>>;
 const buyers = (people: Person[]) => people.filter(p => p.orders > 0);
 export const consentCount = (people: Person[]) => ({ known: people.length, agreed: people.filter(p => p.consent && !p.optedOut).length, refused: people.filter(p => p.refused || p.optedOut).length });
 
-/** Admin → Marketing: where customers stand, what campaigns brought, and what to do next. */
+/** Admin → Marketing: where customers stand and what campaigns brought. */
 export async function marketingOverview() {
-  const today = startOfBaghdadToday(), monthStart = new Date(today.getTime() - (Number(baghdadDayKey(today).slice(8)) - 1) * 86400e3), now = new Date();
-  const [people, campaigns, cats, promos, codes, sources] = await Promise.all([
-    loadPeople(), listCampaigns(), db.select({ id: categories.id }).from(categories),
-    db.select({ n: sql<number>`count(*)::int` }).from(promotions).where(and(eq(promotions.active, true), sql`${promotions.startsAt} <= ${now.toISOString()}::timestamp and ${promotions.endsAt} > ${now.toISOString()}::timestamp`)),
-    db.select({ n: sql<number>`count(*)::int` }).from(coupons).where(and(eq(coupons.active, true), sql`(${coupons.expiresAt} is null or ${coupons.expiresAt} > now() at time zone 'utc')`)),
-    db.select({ source: orders.source, n: sql<number>`count(*)::int`, sales: sql<number>`coalesce(sum(${orders.subtotalCents} - ${orders.discountCents}), 0)::bigint` }).from(orders).where(and(gte(orders.createdAt, new Date(today.getTime() - 29 * 86400e3)), sql`${orders.source} <> 'wholesale' and ${orders.status} not in ('cancelled','returned')`)).groupBy(orders.source),
-  ]);
-  const bought = buyers(people), month = campaigns.filter(c => c.startedAt && c.startedAt >= monthStart);
+  const today = startOfBaghdadToday(), monthStart = new Date(today.getTime() - (Number(baghdadDayKey(today).slice(8)) - 1) * 86400e3);
+  const [people, campaigns] = await Promise.all([loadPeople(), listCampaigns()]);
+  const bought = buyers(people), month = campaigns.filter(c => c.startedAt && c.startedAt >= monthStart), sum = (key: 'sent' | 'direct' | 'directRevenue' | 'paid') => month.reduce((n, c) => n + (c.stats?.[key] ?? 0), 0);
   return {
     ...consentCount(people), buyers: bought.length, repeat: bought.filter(p => p.orders > 1).length,
-    month: { sent: month.reduce((n, c) => n + (c.stats?.sent ?? 0), 0), direct: month.reduce((n, c) => n + (c.stats?.direct ?? 0), 0), directRevenue: month.reduce((n, c) => n + (c.stats?.directRevenue ?? 0), 0), paid: month.reduce((n, c) => n + (c.stats?.paid ?? 0), 0) },
+    month: { sent: sum('sent'), direct: sum('direct'), directRevenue: sum('directRevenue'), paid: sum('paid') },
     campaigns: campaigns.map(c => ({ id: c.id, name: c.name, status: c.status, reason: c.reason, sendAt: c.sendAt?.toISOString() ?? null, startedAt: c.startedAt?.toISOString() ?? null, createdAt: c.createdAt.toISOString(), stats: c.stats })),
-    ideas: starters(cats.map(c => c.id)).map(s => { const { list, ...reach } = reachOf(people, s.audience); void list; return { key: s.key, ar: s.ar, en: s.en, whyAr: s.whyAr, whyEn: s.whyEn, reach }; }),
-    promotions: promos[0].n, coupons: codes[0].n,
-    sources: sources.map(s => ({ source: s.source, n: s.n, sales: Number(s.sales) })).sort((a, b) => b.n - a.n),
   };
 }
 export type MarketingOverview = Awaited<ReturnType<typeof marketingOverview>>;
+/** The ready-made campaigns with how many people each would reach today. */
+export async function marketingIdeas() {
+  const [people, cats] = await Promise.all([loadPeople(), db.select({ id: categories.id }).from(categories)]);
+  return starters(cats.map(c => c.id)).map(s => { const { list, ...reach } = reachOf(people, s.audience); void list; return { key: s.key, ar: s.ar, en: s.en, whyAr: s.whyAr, whyEn: s.whyEn, reach }; });
+}
+export type MarketingIdea = Awaited<ReturnType<typeof marketingIdeas>>[number];
+/** Offers running in the store, and which channel brought the last 30 days' orders. */
+export async function storeOffers() {
+  const now = new Date().toISOString(), since = new Date(startOfBaghdadToday().getTime() - 29 * 86400e3);
+  const [promos, codes, sources] = await Promise.all([
+    db.select({ n: sql<number>`count(*)::int` }).from(promotions).where(and(eq(promotions.active, true), sql`${promotions.startsAt} <= ${now}::timestamp and ${promotions.endsAt} > ${now}::timestamp`)),
+    db.select({ n: sql<number>`count(*)::int` }).from(coupons).where(and(eq(coupons.active, true), sql`(${coupons.expiresAt} is null or ${coupons.expiresAt} > now() at time zone 'utc')`)),
+    db.select({ source: orders.source, n: sql<number>`count(*)::int`, sales: sql<number>`coalesce(sum(${orders.subtotalCents} - ${orders.discountCents}), 0)::bigint` }).from(orders).where(and(gte(orders.createdAt, since), sql`${orders.source} <> 'wholesale' and ${orders.status} not in ('cancelled','returned')`)).groupBy(orders.source),
+  ]);
+  return { promotions: promos[0].n, coupons: codes[0].n, sources: sources.map(s => ({ source: s.source, n: s.n, sales: Number(s.sales) })).sort((a, b) => b.n - a.n) };
+}
+export type StoreOffers = Awaited<ReturnType<typeof storeOffers>>;
 
 /** Customer groups worth talking to, each with how many of them agreed. */
 export async function audienceGroups() {

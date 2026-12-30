@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, ChevronLeft, type LucideIcon } from 'lucide-react';
 
 /** Pieces shared by the marketing pages. */
 export const STATUS: Record<string, { ar: string; en: string; tone: string }> = {
@@ -9,8 +9,14 @@ export const STATUS: Record<string, { ar: string; en: string; tone: string }> = 
   sending: { ar: 'تنرسل هسه', en: 'Sending', tone: 'info' }, paused: { ar: 'موقوفة مؤقتاً', en: 'Paused', tone: 'bad' }, done: { ar: 'خلصت', en: 'Finished', tone: 'ok' }, stopped: { ar: 'انلغت', en: 'Stopped', tone: '' },
 };
 export function CampaignStatus({ status, ar }: { status: string; ar: boolean }) { const s = STATUS[status] ?? STATUS.draft; return <span className={`mk-status${s.tone ? ` tone-${s.tone}` : ''}`}>{ar ? s.ar : s.en}</span>; }
-export function MarketingTabs({ tab, ar }: { tab: 'home' | 'audience'; ar: boolean }) {
-  return <div className="wa-tabbar"><nav className="admin-segmented wa-tabs" aria-label={ar ? 'أقسام التسويق' : 'Marketing pages'}><Link href="/admin/marketing" className={tab === 'home' ? 'active' : ''}>{ar ? 'الحملات' : 'Campaigns'}</Link><Link href="/admin/marketing/audience" className={tab === 'audience' ? 'active' : ''}>{ar ? 'الجمهور والموافقات' : 'Audience & permission'}</Link></nav></div>;
+/** A topic: rose icon, title, one line of explanation, then its content. */
+export function Section({ icon: Icon, title, text, action, className = '', children }: { icon: LucideIcon; title: string; text?: ReactNode; action?: ReactNode; className?: string; children: ReactNode }) {
+  return <section className={`mks-card ${className}`}><header className="mks-head"><span className="mks-tile" aria-hidden="true"><Icon size={18} /></span><div><h2>{title}</h2>{text && <p>{text}</p>}</div>{action && <div className="mks-head-action">{action}</div>}</header>{children}</section>;
+}
+/** One line of a list: icon, name and explanation, and what matters about it at the far end. A line with href opens a page. */
+export function Row({ icon: Icon, title, text, href, children }: { icon: LucideIcon; title: ReactNode; text?: ReactNode; href?: string; children?: ReactNode }) {
+  const inner = <><Icon size={18} className="mks-row-icon" aria-hidden="true" /><span className="mks-row-text"><b>{title}</b>{text && <small>{text}</small>}</span>{children && <span className="mks-row-end">{children}</span>}{href && <ChevronLeft size={17} className="mks-chevron" aria-hidden="true" />}</>;
+  return <li>{href ? <Link href={href} className="mks-row">{inner}</Link> : <div className="mks-row">{inner}</div>}</li>;
 }
 export function Notice({ tone, children }: { tone: 'warn' | 'bad' | 'info'; children: ReactNode }) { return <div className={`wa-notice tone-${tone}`} role="status"><AlertTriangle size={17} aria-hidden="true" /><p>{children}</p></div>; }
 const zone = { timeZone: 'Asia/Baghdad' } as const;

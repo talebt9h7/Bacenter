@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowRight, CalendarClock, ChartNoAxesColumn, Copy, ExternalLink, ImagePlus, LoaderCircle, MessageSquareText, Pause, Play, Reply, Save, Send, Smartphone, Square, Trash2, X } from 'lucide-react';
+import { CalendarClock, ChartNoAxesColumn, ChevronRight, Copy, ExternalLink, ImagePlus, LoaderCircle, MessageSquareText, Pause, Play, Reply, Save, Send, Smartphone, Square, Trash2, Users, X } from 'lucide-react';
 import { useLanguage } from '@/components/language-provider';
 import type { EditorOptions, Option } from '@/lib/marketing/data';
 import type { Starter } from '@/lib/marketing/starters';
@@ -11,11 +11,8 @@ import { everyone, type Audience, type Reach } from '@/lib/whatsapp/audience-rul
 import type { CampaignView } from '@/lib/whatsapp/campaigns';
 import type { Mode } from '@/lib/whatsapp/config';
 import { api, Modal, useFlash } from './ui';
-import { Card, fmt, PageHero } from './dash-ui';
-import { CampaignStatus, moment, Notice, ordersText, people } from './marketing-ui';
-import './whatsapp.css';
-import './marketing.css';
-import './marketing-nasaq.css';
+import { fmt } from './dash-ui';
+import { CampaignStatus, moment, Notice, ordersText, people, Section } from './marketing-ui';
 
 type Form = { name: string; audience: Audience; body: string; image: string; buttonText: string; target: string; couponCode: string; dailyLimit: number };
 type Props = { view: CampaignView | null; start: Starter | null; options: EditorOptions; reach: Reach; canManage: boolean; connected: boolean; mode: Mode; testPhone: string; costUsd: number; exchangeRate: number };
@@ -67,9 +64,9 @@ export function CampaignEditor({ view: initial, start, options, reach: firstReac
   const copyOf = () => run('copy', async () => { const r = await act('copy'); if (r.id) router.push(`/admin/marketing/campaigns/${r.id}`); });
   const icon = (k: string, node: ReactNode) => (busy === k ? <LoaderCircle size={15} className="spin" /> : node);
 
-  return <main className="admin-page dash mk-page">
+  return <div className="mks-body">
     {flash}
-    <PageHero eyebrow={<Link href="/admin/marketing" className="wa-crumb"><ArrowRight size={14} /> {tt('Campaigns', 'الحملات')}</Link>} title={c ? c.name : tt('New campaign', 'حملة جديدة')} description={started ? tt(`Started ${moment(c!.startedAt!, false)}`, `بدت ${moment(c!.startedAt!, true)}`) : undefined} actions={<CampaignStatus status={status} ar={ar} />} />
+    <header className="mks-title"><Link href="/admin/marketing" className="mks-back"><ChevronRight size={18} aria-hidden="true" /> {tt('Campaigns', 'الحملات')}</Link><div><h1>{c ? c.name : tt('New campaign', 'حملة جديدة')}</h1><CampaignStatus status={status} ar={ar} /></div>{started && <p>{tt(`Started ${moment(c!.startedAt!, false)}`, `بدت ${moment(c!.startedAt!, true)}`)}</p>}</header>
     {status === 'rejected' && <Notice tone="bad"><b>{tt('Meta refused this text:', 'Meta رفضت النص:')}</b> {c?.reason}. {tt('Change it and send it again.', 'عدّله وأرسله مرة ثانية.')}</Notice>}
     {status === 'paused' && <Notice tone="bad"><b>{tt('On hold:', 'موقوفة:')}</b> {c?.reason}</Notice>}
     {status === 'ready' && c?.reason && <Notice tone="warn">{tt('The scheduled start did not happen:', 'الموعد المجدول ما صار:')} {c.reason}</Notice>}
@@ -77,7 +74,7 @@ export function CampaignEditor({ view: initial, start, options, reach: firstReac
     {started && view?.stats && <Results view={view} ar={ar} costOf={costOf} />}
     <div className="mk-editor">
       <div className="mk-steps">
-        {!started && <Card title={tt('Who receives it', 'منو توصله')} icon={<span className="mk-num">1</span>}>
+        {!started && <Section icon={Users} title={tt('Who receives it', 'منو توصله')} text={tt('Leave a choice empty and it means anyone.', 'أي خيار تتركه فارغ يعني الكل.')}>
           <fieldset disabled={!open} className="mk-fields">
             <Chips label={tt('Bought from', 'اشترى من')} options={options.categories} value={form.audience.bought} onChange={bought => aim({ bought, notBought: form.audience.notBought.filter(x => !bought.includes(x)) })} ar={ar} />
             <Chips label={tt('Has not bought from', 'ما اشترى من')} options={options.categories} value={form.audience.notBought} onChange={notBought => aim({ notBought, bought: form.audience.bought.filter(x => !notBought.includes(x)) })} ar={ar} />
@@ -89,10 +86,8 @@ export function CampaignEditor({ view: initial, start, options, reach: firstReac
             </div>
             <Chips label={tt('Governorate', 'المحافظة')} options={options.governorates} value={form.audience.governorates} onChange={governorates => aim({ governorates })} ar={ar} />
           </fieldset>
-          <p className="wa-hint">{tt('Left empty, a filter means anyone.', 'أي خيار تتركه فارغ يعني الكل.')}</p>
-        </Card>}
-        <Card title={started ? tt('The message', 'الرسالة') : tt('What it says', 'شنو مكتوب بيها')} icon={started ? <MessageSquareText size={16} /> : <span className="mk-num">2</span>} delay={40}>
-          {!textOpen && open && <p className="wa-lead">{status === 'review' ? tt('Meta is reading the text, so it cannot change now.', 'Meta تراجع النص، فما يتغير هسه.') : tt('Meta approved this text. To change it, copy the campaign.', 'Meta وافقت على هذا النص. إذا تريد تغيره، انسخ الحملة.')}</p>}
+        </Section>}
+        <Section icon={MessageSquareText} title={started ? tt('The message', 'الرسالة') : tt('What it says', 'شنو مكتوب بيها')} text={!textOpen && open ? (status === 'review' ? tt('Meta is reading the text, so it cannot change now.', 'Meta تراجع النص، فما يتغير هسه.') : tt('Meta approved this text. To change it, copy the campaign.', 'Meta وافقت على هذا النص. إذا تريد تغيره، انسخ الحملة.')) : textOpen ? tt('Meta reads it before the first message goes out.', 'Meta تراجعه قبل ما تنرسل أول رسالة.') : undefined}>
           {textOpen ? <div className="mk-fields">
             <label className="admin-field"><span>{tt('Campaign name, only you see it', 'اسم الحملة، يطلع إلك بس')}</span><input value={form.name} maxLength={80} onChange={e => set({ name: e.target.value })} /></label>
             <Photo value={form.image} onChange={image => set({ image })} products={options.products} ar={ar} />
@@ -105,10 +100,10 @@ export function CampaignEditor({ view: initial, start, options, reach: firstReac
             <div className="mk-coupon"><label className="admin-field"><span>{tt('Discount code', 'كود خصم')}</span><select value={form.couponCode} onChange={e => set({ couponCode: e.target.value })}><option value="">{tt('No discount', 'بدون خصم')}</option>{form.couponCode && !coupons.some(x => x.code === form.couponCode) && <option value={form.couponCode}>{form.couponCode}</option>}{coupons.map(x => <option key={x.code} value={x.code}>{`${x.code} · ${x.type === 'percent' ? `${x.value}%` : `${fmt(x.value)} ${tt('IQD', 'د.ع')}`}`}</option>)}</select></label>
               <button type="button" className="admin-btn admin-btn-ghost" onClick={() => setNewCoupon(true)}>{tt('New code', 'كود جديد')}</button></div>
           </div> : <p className="wa-hint">{tt('Button opens:', 'الزر يفتح:')} <a className="admin-link" href={form.target} target="_blank" rel="noreferrer" dir="ltr">{form.target} <ExternalLink size={12} /></a>{form.couponCode && <> · {tt('Code', 'الكود')} <b dir="ltr">{form.couponCode}</b></>}</p>}
-        </Card>
-        {!started && canManage && <Card title={tt('Send', 'الإرسال')} icon={<span className="mk-num">3</span>} delay={80}>
+        </Section>
+        {!started && canManage && <Section icon={Send} title={tt('Send', 'الإرسال')} text={tt('Goes out between 10 am and 9 pm, Baghdad time.', 'تنرسل بين 10 الصبح و9 بالليل بتوقيت بغداد.')}>
           {open && <label className="admin-field mk-limit"><span>{tt('People per day', 'كم شخص باليوم')}</span><input type="number" min={10} max={2000} value={form.dailyLimit || ''} onChange={e => set({ dailyLimit: Number(e.target.value) })} /><small>{tt('A new number may write to 250 different people a day, order messages included. 200 leaves room for them.', 'الرقم الجديد مسموح له 250 شخص باليوم، ومنهم رسائل الطلبات. 200 تترك مجال إلها.')}</small></label>}
-          <p className="wa-hint">{tt('Goes out between 10 am and 9 pm, Baghdad time.', 'تنرسل بين 10 الصبح و9 بالليل بتوقيت بغداد.')}{reach.ready > form.dailyLimit && form.dailyLimit > 0 ? ` ${tt(`Takes ${days} days.`, `تكمل خلال ${days === 2 ? 'يومين' : `${days} أيام`}.`)}` : ''}</p>
+          {reach.ready > form.dailyLimit && form.dailyLimit > 0 && <p className="wa-hint">{tt(`Takes ${days} days.`, `تكمل خلال ${days === 2 ? 'يومين' : `${days} أيام`}.`)}</p>}
           {status === 'scheduled' && c?.sendAt && <Notice tone="info">{tt(`Starts ${moment(c.sendAt, false)}.`, `تبدي ${moment(c.sendAt, true)}.`)} {tt('The list of people is taken at that moment.', 'قائمة الناس تنحسب بهذا الوقت.')}</Notice>}
           <div className="wa-actions mk-actions">
             {textOpen && <><button type="button" className="admin-btn admin-btn-primary" disabled={!!busy || !connected} onClick={() => void submit()}>{icon('submit', <Send size={15} />)} {tt('Send the text to Meta for approval', 'أرسل النص لموافقة Meta')}</button><button type="button" className="admin-btn admin-btn-ghost" disabled={!!busy || !dirty} onClick={() => void save()}>{icon('save', <Save size={15} />)} {tt('Save draft', 'احفظ مسودة')}</button></>}
@@ -122,7 +117,7 @@ export function CampaignEditor({ view: initial, start, options, reach: firstReac
           </div>
           {(status === 'ready' || status === 'scheduled') && mode !== 'live' && <p className="wa-error">{tt('WhatsApp is not live. Turn it on from its settings.', 'واتساب مو بوضع «شغّال للزباين». شغّله من الإعدادات.')}</p>}
           {status === 'ready' && mode === 'live' && !reach.ready && <p className="wa-error">{tt('Nobody can receive it now.', 'ماكو أحد توصله هسه.')}</p>}
-        </Card>}
+        </Section>}
         {canManage && c && <div className="wa-actions">
           {status === 'sending' && <button type="button" className="admin-btn admin-btn-ghost" disabled={!!busy} onClick={() => void run('pause', async () => { await act('pause'); success(tt('On hold.', 'توقفت مؤقتاً.')); })}><Pause size={15} /> {tt('Pause', 'وقفها مؤقتاً')}</button>}
           {status === 'paused' && <button type="button" className="admin-btn admin-btn-primary" disabled={!!busy} onClick={() => void run('resume', async () => { await act('resume'); success(tt('Continuing.', 'رجعت تكمل.')); })}><Play size={15} /> {tt('Continue', 'كمّلها')}</button>}
@@ -138,7 +133,7 @@ export function CampaignEditor({ view: initial, start, options, reach: firstReac
     </div>
     {schedule && <Schedule ar={ar} onClose={() => setSchedule(false)} onPick={at => run('schedule', async () => { await act('schedule', { at }); setSchedule(false); success(tt('Scheduled.', 'تحدد الموعد.')); })} />}
     {newCoupon && <NewCoupon ar={ar} onClose={() => setNewCoupon(false)} onDone={x => { setCoupons(list => [x, ...list]); set({ couponCode: x.code, body: form.body.includes('{الكود}') ? form.body : form.body.trimEnd() + ' كود الخصم {الكود} ينكتب بصفحة إكمال الطلب.' }); setNewCoupon(false); }} />}
-  </main>;
+  </div>;
 }
 
 function Chips({ label, options, value, onChange, ar }: { label: string; options: Option[]; value: string[]; onChange: (v: string[]) => void; ar: boolean }) {
@@ -207,7 +202,7 @@ function NewCoupon({ ar, onClose, onDone }: { ar: boolean; onClose: () => void; 
 function Results({ view, ar, costOf }: { view: CampaignView; ar: boolean; costOf: (n: number) => string }) {
   const tt = (en: string, a: string) => (ar ? a : en), s = view.stats!, share = (n: number) => (s.sent ? Math.round((n / s.sent) * 100) : 0), money = (n: number) => `${fmt(n)} ${tt('IQD', 'د.ع')}`;
   const steps: [string, number][] = [[tt('Sent', 'انرسلت'), s.sent], [tt('Delivered', 'وصلت'), s.delivered], [tt('Read', 'انقرت'), s.read], [tt('Pressed the button', 'ضغطوا الزر'), s.clicked], [tt('Ordered through it', 'طلبوا عن طريقها'), s.direct]];
-  return <Card title={tt('Results', 'النتائج')} icon={<ChartNoAxesColumn size={16} />} className="mk-results">
+  return <Section icon={ChartNoAxesColumn} title={tt('Results', 'النتائج')} className="mk-results">
     {s.waiting > 0 && <p className="wa-lead">{tt(`${s.waiting} of ${s.total} still waiting`, `باقي ${fmt(s.waiting)} من ${fmt(s.total)}`)}{view.campaign.status === 'sending' && view.end ? tt(`, finishes around ${moment(view.end, false)}.`, `، وتكمل تقريباً ${moment(view.end, true)}.`) : '.'}</p>}
     <div className="mk-result-grid">
       <ol className="mk-funnel">{steps.map(([l, n]) => <li key={l}><span>{l}</span><i><em style={{ width: `${share(n)}%` }} /></i><b>{fmt(n)}</b><small>{share(n)}%</small></li>)}</ol>
@@ -219,5 +214,5 @@ function Results({ view, ar, costOf }: { view: CampaignView; ar: boolean; costOf
       </dl>
     </div>
     {view.issues.length > 0 && <div className="mk-issues"><h3>{tt('Who did not get it, and why', 'منو ما وصلته وليش')}</h3><ul>{view.issues.map(i => <li key={i.reason}><b>{fmt(i.n)}</b> {i.reason}</li>)}</ul></div>}
-  </Card>;
+  </Section>;
 }
