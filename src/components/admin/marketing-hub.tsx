@@ -7,6 +7,7 @@ import { Card, fmt, Kpi, PageHero } from './dash-ui';
 import { CampaignStatus, MarketingTabs, Notice, ordersText, people, shortDay } from './marketing-ui';
 import './whatsapp.css';
 import './marketing.css';
+import './marketing-nasaq.css';
 
 const SOURCES: Record<string, [string, string]> = { website: ['الموقع', 'Website'], whatsapp: ['واتساب', 'WhatsApp'], instagram: ['إنستغرام', 'Instagram'], facebook: ['فيسبوك', 'Facebook'], tiktok: ['تيك توك', 'TikTok'], phone: ['اتصال', 'Phone'], store: ['المحل', 'Shop'], other: ['غيرها', 'Other'] };
 /** Admin → Marketing: what campaigns brought and what to send next. */
@@ -22,7 +23,7 @@ export function MarketingHub({ data: d, canManage, connected, live, costIqd }: {
     <section className="dash-kpis" data-cols="4">
       <Kpi lang={lang} icon={<UserCheck size={17} />} tone={d.agreed ? 'success' : 'danger'} label={tt('Agreed to offers', 'وافقوا على العروض')} value={d.agreed} note={tt(`of ${fmt(d.known)} people you know`, `من ${fmt(d.known)} زبون معروف`)} href="/admin/marketing/audience" />
       <Kpi lang={lang} delay={50} icon={<Repeat size={17} />} tone="blue" label={tt('Came back and bought', 'رجعوا واشتروا')} value={d.repeat} note={tt(`of ${fmt(d.buyers)} buyers`, `من ${fmt(d.buyers)} مشتري`)} />
-      <Kpi lang={lang} delay={100} icon={<HandCoins size={17} />} tone="success" label={tt('Direct campaign sales this month', 'مبيعات مباشرة من الحملات هذا الشهر')} value={d.month.directRevenue} format={money} note={ordersText(d.month.direct, ar)} />
+      <Kpi lang={lang} delay={100} icon={<HandCoins size={17} />} tone="success" label={tt('Direct campaign sales this month', 'مبيعات الحملات هذا الشهر')} value={d.month.directRevenue} format={money} note={ordersText(d.month.direct, ar)} />
       <Kpi lang={lang} delay={150} icon={<Wallet size={17} />} tone="gold" label={tt('Campaign cost this month', 'كلفة الحملات هذا الشهر')} value={cost} format={money} note={tt(`${fmt(d.month.sent)} messages sent`, `${fmt(d.month.sent)} رسالة انرسلت`)} />
     </section>
     {d.agreed === 0 && <Card title={tt('Start here: ask for permission', 'ابدأ من هنا: خذ موافقة الزباين')} icon={<UserCheck size={16} />} className="mk-first">
@@ -31,10 +32,12 @@ export function MarketingHub({ data: d, canManage, connected, live, costIqd }: {
     </Card>}
     <Card title={tt('Campaigns', 'كل الحملات')} icon={<Megaphone size={16} />} delay={60}>
       {!d.campaigns.length ? <p className="admin-empty">{tt('No campaign yet. Start from one of the ideas below.', 'بعد ماكو حملة. ابدأ من وحدة من الأفكار اللي تحت.')}</p>
-        : <ul className="mk-list">{d.campaigns.map(c => <li key={c.id}><Link href={`/admin/marketing/campaigns/${c.id}`}>
-          <span className="mk-list-name"><b>{c.name}</b><small>{shortDay(c.startedAt ?? c.sendAt ?? c.createdAt, ar)}</small></span><CampaignStatus status={c.status} ar={ar} />
-          {c.stats && c.startedAt ? <span className="mk-list-nums"><span><b>{fmt(c.stats.sent)}</b><small>{tt('sent', 'انرسلت')}</small></span><span><b>{fmt(c.stats.read)}</b><small>{tt('read', 'انقرت')}</small></span><span><b>{fmt(c.stats.clicked)}</b><small>{tt('pressed', 'ضغطوا')}</small></span><span><b>{fmt(c.stats.direct)}</b><small>{tt('orders', 'طلبات')}</small></span><span className="is-wide"><b>{fmt(c.stats.directRevenue)}</b><small>{tt('IQD sold', 'د.ع مبيعات')}</small></span></span> : <span className="mk-list-none">{c.status === 'rejected' || c.status === 'paused' ? c.reason : tt('Not sent yet', 'بعدها ما انرسلت')}</span>}
-        </Link></li>)}</ul>}
+        : <ul className="mk-list">{d.campaigns.map(c => { const s = c.startedAt ? c.stats : null; return <li key={c.id}><Link href={`/admin/marketing/campaigns/${c.id}`}>
+          <span className="mk-camp-head"><Megaphone size={16} aria-hidden="true" /><b>{c.name}</b><CampaignStatus status={c.status} ar={ar} /></span>
+          <small>{c.startedAt ? tt(`Sent ${shortDay(c.startedAt, false)}`, `انرسلت ${shortDay(c.startedAt, true)}`) : c.sendAt ? tt(`Starts ${shortDay(c.sendAt, false)}`, `تبدي ${shortDay(c.sendAt, true)}`) : tt(`Made ${shortDay(c.createdAt, false)}, not sent yet`, `انكتبت ${shortDay(c.createdAt, true)}، وبعدها ما انرسلت`)}</small>
+          {(c.status === 'rejected' || c.status === 'paused') && c.reason && <span className="mk-camp-why">{c.reason}</span>}
+          {s && <span className="mk-tiles">{([[tt('Sent', 'انرسلت'), fmt(s.sent)], [tt('Read', 'انقرت'), fmt(s.read)], [tt('Pressed', 'ضغطوا الزر'), fmt(s.clicked)], [tt('Orders', 'طلبات'), fmt(s.direct)], [tt('Sales', 'المبيعات'), money(s.directRevenue)], [tt('Cost', 'الكلفة'), money(Math.round(s.paid * costIqd))]] as const).map(([l, v]) => <span key={l}><small>{l}</small><b>{v}</b></span>)}</span>}
+        </Link></li>; })}</ul>}
     </Card>
     <Card title={tt('Ideas for your customers', 'أفكار جاهزة على زباينك')} icon={<MousePointerClick size={16} />} delay={90}>
       <ul className="mk-ideas">{d.ideas.map(i => <li key={i.key}>
