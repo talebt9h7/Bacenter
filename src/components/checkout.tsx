@@ -274,7 +274,7 @@ export function Checkout({ initialConfig = null }: { initialConfig?: Config | nu
           {discount > 0 && <div className="is-saving"><dt><Tag size={20} aria-hidden="true" /> {ar ? 'الخصم' : 'Discount'}</dt><dd>− {iqd(discount)}</dd></div>}
           <div><dt><Truck size={22} aria-hidden="true" /> {ar ? 'التوصيل' : 'Delivery'}</dt><dd>{appending ? <span className="co-free">{ar ? 'ويا طلبك السابق' : 'With your earlier order'}</span> : freeShipping ? <span className="co-free">{ar ? 'مجاني' : 'Free'}</span> : <>{from}{iqd(rate)}</>}</dd></div>
           {codFee > 0 && <div><dt><Banknote size={20} aria-hidden="true" /> {t('Cash handling')}</dt><dd>{iqd(codFee)}</dd></div>}
-          <div className="c1-grand"><dt>{appending ? (ar ? 'المبلغ المضاف' : 'Amount added') : (ar ? 'المجموع الكلي' : 'Total')}{!appending && <small>{payment === 'cod' ? (ar ? 'تدفع عند الاستلام' : 'Pay on delivery') : (ar ? 'دفع إلكتروني' : 'Electronic payment')}</small>}</dt><dd>{from}{iqd(total)}</dd></div>
+          <div className="c1-grand"><dt>{appending ? (ar ? 'المبلغ المضاف' : 'Amount added') : (ar ? 'المجموع الكلي' : 'Total')}{!appending && <small>{payment === 'cod' ? (ar ? 'تدفع عند الاستلام' : 'Pay on delivery') : (ar ? 'دفع إلكتروني' : 'Electronic payment')}</small>}</dt><dd>{loaded ? <>{from}{iqd(total)}</> : '…'}</dd></div>
         </dl>
         {(savings > 0 || toFree > 0) && <p className="c1-note">{savings > 0 && <span className="is-good">{ar ? `وفّرت ${iqd(savings)}` : `You save ${iqd(savings)}`}</span>}{toFree > 0 && <span>{ar ? <>باقي <b>{iqd(toFree)}</b> على التوصيل المجاني</> : <><b>{iqd(toFree)}</b> away from free delivery</>}</span>}</p>}
       </section>
