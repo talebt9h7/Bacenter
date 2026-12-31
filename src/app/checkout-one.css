@@ -1,0 +1,85 @@
+/* One-page checkout: order card, delivery details, payment, and one confirm button that carries the total.
+   Shares the top bar, fields, payment options and bottom bar with checkout-steps.css. */
+html body:has(.cs-page),html body:has(.cs-page) main,html body:has(.cs-page) .page-shell,html body .cs-page{background:#fdf9f6!important}
+.cs-page .cs-top{max-width:none;padding:10px max(0px,calc((100% - 1048px)/2));background:#fff;box-shadow:0 0 0 100vmax #fff;clip-path:inset(0 -100vmax)}
+html body .cs-page .cs-back{background:#f6efe8}
+html body .cs-page .cs-secure{background:none;padding:0;font-size:14px!important;color:#1f6b3a}
+html body .cs-page .co-layout{grid-template-columns:minmax(0,1fr) 400px;grid-template-areas:'title title' 'form order';gap:16px 36px;padding-top:14px}
+html body .cs-page .cs-title{grid-area:title;margin:0!important}
+.c1-order{grid-area:order;position:sticky;top:20px;display:grid;gap:10px;padding:12px 14px;border:1px solid #ded6cd;border-radius:16px;background:#fff}
+.cs-page .cs-form{grid-area:form}
+
+.c1-lines{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+.c1-lines li{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:12px;align-items:center}
+.c1-lines li>img{width:72px;height:72px;border-radius:12px;object-fit:cover;background:#f6efe8}
+.c1-line{display:grid;grid-template-columns:minmax(0,1fr);gap:1px;justify-items:start;min-width:0}
+html body .c1-line strong{font-size:15.5px!important;font-weight:800;line-height:1.4;color:var(--cs-ink)}
+html body .c1-line>span{font-size:13.5px!important;color:#5f574d}
+html body .c1-lines b{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 7px;font-size:15.5px!important;font-weight:800;white-space:nowrap;color:var(--cs-ink)}
+html body .c1-lines b .price-was{margin:0;font-size:12.5px}
+.c1-qty{display:inline-flex;align-items:center;border:1px solid #cfc6bb;border-radius:10px;overflow:hidden}
+.c1-qty button{width:40px;height:40px;display:grid;place-items:center;border:0;background:#fff;color:var(--cs-ink);cursor:pointer}
+.c1-qty button:disabled{opacity:.35;cursor:default}
+html body .c1-qty span{min-width:22px;text-align:center;font-size:15px!important;font-weight:700}
+
+.c1-totals{display:grid;margin:0}
+.c1-totals>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid #d9d0c6}
+.c1-totals>div:last-child{padding-bottom:0}
+html body .c1-totals dt{display:flex;align-items:center;gap:10px;font-size:14.5px!important;color:var(--cs-ink)}
+.c1-totals dt svg{color:var(--cs-brand)}
+html body .c1-totals dd{margin:0;font-size:15px!important;color:var(--cs-ink);font-variant-numeric:tabular-nums}
+.c1-totals .is-saving dd,html body .c1-totals .co-free{color:#1f6b3a;font-weight:700}
+html body .c1-totals .c1-grand dt{font-size:17px!important;font-weight:800}
+html body .c1-totals .c1-grand dd{font-size:20px!important;font-weight:800}
+html body .c1-totals .c1-grand dt{display:grid;gap:0}
+html body .c1-totals .c1-grand dt small{font-size:13px!important;font-weight:600;color:#1f6b3a}
+html body .c1-note{display:flex;flex-wrap:wrap;gap:0 14px;margin:0;font-size:12.5px!important;color:#5f574d}
+html body .c1-note .is-good{color:#1f6b3a;font-weight:700}
+html body .cs-page .cs-form .co-coupon{padding:0;border:0}
+
+html body .c1-h{display:flex;align-items:center;gap:10px;margin:8px 0 0!important;font-size:20px!important;font-weight:800!important;color:var(--cs-ink)!important}
+.c1-h svg{flex:none;color:var(--cs-brand)}
+html body .cs-page .co-field[hidden]{display:none}
+html body .cs-page .co-field label{color:var(--cs-ink)}
+html body .cs-page .co-field input,html body .cs-page .co-field select{border-color:#a89f95!important;border-radius:12px!important}
+html body .cs-page .co-field textarea{min-height:92px;padding:12px 14px;border:1px solid #a89f95;border-radius:12px;font:inherit;font-size:16px!important;line-height:1.6;color:var(--cs-ink);resize:vertical}
+html body .cs-page .co-field textarea:focus{border-color:var(--cs-ink);box-shadow:0 0 0 3px rgba(31,27,22,.08)}
+html body .cs-page .co-field input::placeholder,html body .cs-page .co-field textarea::placeholder{color:#756d63}
+html body .cs-page .co-field [aria-invalid="true"]{border:2px solid #b3261e!important;background:#fff6f5!important}
+html body .cs-page .co-field small.co-error{color:#b3261e!important;font-size:13px!important;font-weight:600;line-height:1.6}
+.c1-input,.c1-select{position:relative}
+.c1-input>svg,.c1-select>svg{position:absolute;top:50%;transform:translateY(-50%);pointer-events:none;color:#5a4334}
+.c1-input>svg{inset-inline-start:15px}
+.c1-select>svg{inset-inline-end:14px}
+[dir="rtl"] .cs-page .c1-input input{padding-right:48px!important;text-align:right}
+[dir="ltr"] .cs-page .c1-input input{padding-left:48px!important}
+html body .cs-page .c1-select select{width:100%;appearance:none;-webkit-appearance:none;background-image:none!important}
+.c1-two{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+html body .c1-eta{display:flex;align-items:center;gap:8px;margin:0;font-size:13.5px!important;color:#5f574d}
+.c1-eta svg{flex:none;color:var(--cs-brand)}
+html body .c1-link{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0;border:0;background:none;color:#7a4417;font:inherit;font-size:14.5px!important;font-weight:600;cursor:pointer;align-self:flex-start;justify-self:start}
+.c1-link u{text-underline-offset:4px}
+
+html body .cs-pay .cs-option{border:1.5px solid #cfc6bb;border-radius:12px;padding:14px}
+html body .cs-pay .cs-option.is-on{border-color:var(--cs-brand);background:#f9f1ea}
+.cs-pay .cs-option.is-on .cs-radio{border-color:var(--cs-brand)}
+.cs-pay .cs-option.is-on .cs-radio::after{background:var(--cs-brand)}
+html body .cs-pay .cs-option>svg{color:var(--cs-brand)}
+.cs-pay .cs-cards{margin:0}
+html body .c1-trust{display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 0;font-size:14px!important;font-weight:700;color:#1f6b3a}
+html body .cs-page .co-legal{margin:0}
+
+html body .cs-page .cs-next{position:relative;background:#291913!important}
+.c1-cta{display:inline-flex;align-items:center;gap:10px}
+.c1-cta i{font-style:normal}
+.cs-next>svg{position:absolute;inset-inline-end:22px}
+
+@media (max-width:860px){
+  html body .cs-page .co-layout{grid-template-columns:minmax(0,1fr);grid-template-areas:'title' 'order' 'form';gap:14px;padding-inline:0;padding-bottom:110px}
+  .c1-order{position:static}
+  .cs-page .cs-bar{background:rgba(253,249,246,.96)}
+}
+/* Narrow phones: the price and name keep clear of the quantity box. */
+@media (max-width:380px){.c1-lines li{grid-template-columns:64px minmax(0,1fr) auto;gap:10px}.c1-lines li>img{width:64px;height:64px}.c1-qty button{width:36px}}
+/* With the keyboard open on a short screen the button must not cover the field being typed in. */
+@media (max-width:860px) and (max-height:480px){.cs-page .cs-bar{position:static;padding-inline:0;border:0;background:none}}
